@@ -73,6 +73,14 @@ export const GLOSSARY = [
   ['TVS diyot', 'Ani gerilim darbelerini kırpan koruma diyodu.'],
   ['UART', 'Seri asenkron haberleşme; servis logu almak için.'],
   ['VCC', 'Entegre besleme gerilimi.'],
+  ['BLDC motor', 'Fırçasız DC motor; scooter, e-bisiklet ve drone motorları. 3 faz ile sürülür.'],
+  ['Hall sensörü', 'Manyetik alanı algılayan sensör; BLDC motorda rotor konumunu, gaz kolunda konumu ölçer.'],
+  ['Gate sürücü', 'MOSFET gate’lerini hızlı ve yeterli gerilimle süren IC (örn. bootstrap tipli yarım köprü sürücü).'],
+  ['Bootstrap', 'Üst MOSFET’i sürmek için kondansatör ve diyotla yüksek gerilim üreten devre.'],
+  ['Ön şarj (precharge)', 'Batarya bağlanırken bus kondansatörlerini direnç üzerinden yavaş dolduran devre; kıvılcımı önler.'],
+  ['BMS', 'Batarya yönetim sistemi; hücreleri aşırı şarj, deşarj, akım ve sıcaklığa karşı korur.'],
+  ['Hücre dengeleme', 'Seri hücre gruplarının gerilimlerini eşitleme işlemi.'],
+  ['Faz (motor)', 'BLDC motorun üç sargı ucundan biri (U / V / W veya A / B / C).'],
   ['Zener diyot', 'Ters yönde belirli gerilimde iletime geçen referans diyodu.'],
 ];
 
@@ -104,6 +112,15 @@ export const QUIZ = [
 ];
 
 export const LESSONS = [
+  { t: 'Çin onarım ekolü: 7 temel yöntem', icon: '🇨🇳', body: [
+    '对地阻值法 – Toprağa direnç yöntemi: Enerjisiz kartta her besleme hattının ve IC pininin GND’ye direncini ölç, sağlam kartla karşılaştır. Farklı olan nokta arızanın yeridir. Şema olmadan en güçlü yöntemdir.',
+    '跑电流法 – Akım enjeksiyonu: Kısa devre hatta akım sınırlı güç kaynağıyla düşük gerilim (≈1 V, 1–3 A) ver. Kısa devre yapan parça ısınır; termal kamera, izopropil alkol veya kolofon dumanı ile bulunur.',
+    '电压法 – Gerilim yöntemi: Enerjili kartta besleme ağacını girişten yüke doğru sırayla ölç. İlk kaybolan / düşen gerilim arızalı bölümü gösterir.',
+    '对比法 – Karşılaştırma: Aynı kartın sağlam örneğiyle veya simetrik kanallarla (3 faz, sol/sağ kanal) diyot modunda nokta nokta karşılaştır.',
+    '替换法 – Değiştirme: Şüpheli modülü (gösterge, sensör, kablo) sağlam olanla değiştirip arızanın gidip gitmediğine bak.',
+    '假负载法 – Sahte yük: Güç katlarını gerçek yük yerine ampul veya güç direnciyle test et; pahalı yükü riske atma.',
+    '刷程序 – Yazılım yükleme: Donanım sağlam ama kart çalışmıyorsa SWD / UART / programlayıcı ile yazılımı yedekle ve yeniden yükle.',
+  ]},
   { t: 'Multimetre ile güvenli ölçüm', icon: '🛡️', body: [
     'Ölçüme başlamadan önce kademeyi seç, uçların doğru sokette olduğundan emin ol (akım soketi gerilim ölçümünde kullanılırsa sigorta atar veya multimetre zarar görür).',
     'Şebeke tarafında CAT III / CAT IV sınıflı multimetre ve sağlam problar kullan.',

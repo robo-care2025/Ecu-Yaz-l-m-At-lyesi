@@ -41,13 +41,13 @@ const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/$
 await step('Ana sayfa: 9 kutu, başlık', async () => {
   await go('');
   assert.equal(await page.locator('.tile').count(), 9);
-  assert.equal(await page.textContent('#title'), 'DevreUsta');
+  assert.equal(await page.textContent('#title'), 'FaultTrace');
   await shot('01-ana-sayfa');
 });
 
 await step('Tüm sayfalar hatasız açılıyor', async () => {
   const routes = ['temel', 'komponent', 'sozluk', 'hesap', 'quiz', 'ariza', 'ariza/rehber', 'ariza/cihaz', 'ariza/cihaz/smps', 'ariza/cihaz/tv',
-    'ariza/cihaz/ecu', 'sim', 'sim/1', 'tespit', 'tespit/smps', 'tespit/smps/0', 'tespit/smps/1', 'tespit/tv/3', 'servis', 'servis/yeni', 'ayarlar', 'pro', 'ara',
+    'ariza/cihaz/ecu', 'sim', 'sim/1', 'tespit', 'tespit/smps', 'tespit/smps/0', 'tespit/smps/1', 'tespit/tv/3', 'tespit/genel', 'tespit/genel/0', 'tespit/genel/1', 'tespit/genel/2', 'tespit/genel/3', 'kod', 'servis', 'servis/yeni', 'ayarlar', 'pro', 'ara',
     'hesap/ohm', 'hesap/renk', 'hesap/smd', 'hesap/kond', 'hesap/led', 'hesap/bolucu', 'hesap/seripar', 'hesap/555', 'hesap/rc', 'hesap/lc', 'hesap/reg', 'hesap/enerji'];
   for (const r of routes) {
     await go(r);
@@ -161,6 +161,28 @@ await step('Arıza tespit sihirbazı: SMPS sigorta atık → köprü diyot → s
   assert.match(await page.inputValue('[name=parts]'), /Köprü diyot/);
 });
 
+await step('Genel kart (ücretsiz): ölü kart → besleme hattı kısa → akım enjeksiyonu', async () => {
+  await go('tespit');
+  assert.match(await page.textContent('#view'), /Genel Elektronik Kart/);
+  await page.click('a[href="#/tespit/genel"]');
+  await page.click('a[href="#/tespit/genel/0"]');
+  await page.click('.ansb >> text=Temiz');
+  await page.click('.ansb >> text=Var');
+  await page.click('.ansb >> text=Normal');
+  await page.click('.ansb >> text=Bir hat');
+  assert.match(await page.textContent('.mstep'), /对地阻值法/);
+  await page.click('.ansb >> text=Kısa');
+  assert.match(await page.textContent('.verdict'), /Besleme hattında kısa devre/);
+  assert.match(await page.textContent('.verdict'), /跑电流法/);
+});
+
+await step('E-scooter kartı ücretsiz sürümde kilitli', async () => {
+  await go('');
+  await page.click('a.tile[href="#/tespit/scooter"]');
+  await page.waitForSelector('.paywall', { timeout: 3000 });
+  assert.match(await page.textContent('#title'), /E-Scooter/);
+});
+
 await step('Ağacı olmayan arızada kontrol listesi', async () => {
   await go('tespit/tv/3');
   await page.click('#chk input >> nth=0');
@@ -208,6 +230,33 @@ await step('Pro satın alma (test modu) kilitleri açıyor', async () => {
   assert.ok(await page.locator('#jf').count());
   await go('sim/5');
   assert.ok(await page.locator('.meter').count());
+});
+
+await step('Hata kodu 18 → scooter hall tespiti → hall sensörü sonucu', async () => {
+  await go('kod');
+  await page.fill('#kq', '18');
+  assert.equal(await page.locator('#kl .list-item').count(), 1);
+  assert.match(await page.textContent('#kl'), /hall/);
+  await shot('08-hata-kodu');
+  await page.click('#kl .list-item');
+  await page.waitForURL(/tespit\/scooter\/1$/);
+  assert.match(await page.textContent('.mstep'), /Hall sensör beslemesi/);
+  await page.click('.ansb >> text=Normal');
+  await page.click('.ansb >> text=Biri sabit');
+  assert.match(await page.textContent('.verdict'), /Motor hall sensörü arızalı/);
+  await shot('09-scooter-sonuc');
+});
+
+await step('Scooter: MOSFET yanığı akışı', async () => {
+  await go('tespit/scooter/5');
+  await page.click('.ansb >> text=Yanık MOSFET');
+  await page.click('.ansb >> text=Gate sürücü de');
+  assert.match(await page.textContent('.verdict'), /gate sürücü yanmış/);
+});
+
+await step('Global aramada hata kodu', async () => {
+  await go('ara'); await page.fill('#aq', 'hata 18');
+  assert.match(await page.textContent('#ar'), /Hata 18/);
 });
 
 await step('CSV dışa aktarma (Pro)', async () => {

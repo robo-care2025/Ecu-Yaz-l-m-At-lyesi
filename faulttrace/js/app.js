@@ -1,8 +1,9 @@
-// DevreUsta - ana uygulama (hash router + ekranlar)
+// FaultTrace - ana uygulama (hash router + ekranlar)
 import * as C from './calc.js';
 import * as G from './game.js';
 import { DEVICES, DIAG_STEPS } from './data/devices.js';
 import { TREES } from './data/trees.js';
+import { SCOOTER_CODES } from './data/codes.js';
 import { GLOSSARY, QUIZ, COMPONENT_TESTS, LESSONS } from './data/content.js';
 import { esc, norm, waLink, readyMessage, formatTL, toCSV, jobStats, STATUSES, highlight } from './util.js';
 
@@ -29,6 +30,8 @@ const IC = {
   comp: '<path d="M2 12h5M17 12h5"/><rect x="7" y="8" width="10" height="8" rx="1"/><path d="M10 8v8M14 8v8"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/><path d="M9 8h3l-2 5h3"/>',
   car: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 12h14"/>',
+  scooter: '<circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 18h8l-4-13h4M12 5H9"/>',
+  code: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h2v5M12 9h3v2.5h-3V14h3M3 21h18"/>',
   wrench: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
   crown: '<path d="M3 7l4 4 5-6 5 6 4-4-2 11H5z"/>',
@@ -80,6 +83,7 @@ function paywall(title = 'Profesyonel Arıza Teşhis Merkezi') {
     <p class="hint" style="font-size:15px">${nDev} cihazın tamamı açık: ${nTp} kritik test noktası, ${nF} arıza senaryosu, Oto ECU teşhisi, sınırsız servis defteri.</p>
     <ul>
       <li>Tüm cihazlarda adım adım arıza tespiti: ölç, sonucu seç, arızalı parçayı bul</li>
+      <li>E-scooter / e-bisiklet kontrol kartı, BMS ve hata kodu → tespit bağlantısı</li>
       <li>Oto ECU (motor beyni) arızaları: CAN, 5V ref, enjektör/ateşleme sürücüleri</li>
       <li>Sınırsız servis kaydı, Excel (CSV) dışa aktarma, servis fişi yazdırma</li>
       <li>Ölçüm simülatörünün tüm senaryoları</li>
@@ -116,33 +120,34 @@ function home() {
   const tip = TIPS[new Date().getDate() % TIPS.length];
   const tiles = [
     ['#/ariza/cihaz', 'Arıza Rehberi', 'diag', 'var(--red)'],
+    ['#/tespit/scooter', 'E-Scooter Kartı', 'scooter', 'var(--orange)', 'POPÜLER'],
+    ['#/kod', 'Hata Kodu Çözücü', 'code', 'var(--gold)'],
     ['#/tespit/ecu', 'Oto ECU Tespit', 'car', 'var(--pink)', 'NADİR'],
     ['#/komponent', 'Komponent Testi', 'comp', 'var(--violet)'],
     ['#/hesap', 'Hesaplamalar', 'calc', 'var(--green)'],
     ['#/servis', 'Servis Defteri', 'wrench', 'var(--cyan)'],
-    ['#/sim', 'Ölçüm Simülatörü', 'game', 'var(--orange)'],
+    ['#/sim', 'Ölçüm Simülatörü', 'game', 'var(--blue)'],
     ['#/temel', 'Temel Elektronik', 'chip', 'var(--cyan)'],
-    ['#/sozluk', 'Elektronik Sözlük', 'book', 'var(--blue)'],
-    ['#/quiz', 'Bilgi Testi', 'quiz', 'var(--gold)'],
   ];
   return `
-    <div class="hero">${LOGO}<h2>DEVREUSTA</h2><p>Elektronik Arıza Tespit · Servis</p></div>
+    <div class="hero">${LOGO}<h2>FAULTTRACE</h2><p>PCB Arıza Tespit Sistemi</p></div>
     <a class="start-card" href="#/tespit"><span class="ic">${icon('diag')}</span>
-      <span><b>Arıza Tespit Başlat</b><small>Cihazı ve belirtiyi seç, ölçümlerine göre arızalı parçayı bul</small></span>${icon('chev')}</a>
+      <span><b>Arıza Tespit Başlat</b><small>Her tür elektronik kart: kartı ve belirtiyi seç, ölçerek arızalı parçayı bul</small></span>${icon('chev')}</a>
     <div class="grid">${tiles.map(([h, t, i, c, tag]) => `
       <a class="tile" href="${h}" style="--c:${c}">${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon(i)}</span>${t}</a>`).join('')}
     </div>
     <div class="section-title">💡 Günün ipucu</div>
     <div class="card"><p style="color:var(--text)">${tip}</p></div>
     ${isPro() ? '' : `<a class="list-item" href="#/pro" style="border-color:var(--gold)"><span class="emoji" style="color:var(--gold)">${icon('crown')}</span>
-      <span class="body"><b style="color:var(--gold)">DevreUsta Pro</b><small>Tüm cihazlar, Oto ECU, sınırsız servis defteri · ${PRO_PRICE}</small></span><span class="chev">${icon('chev')}</span></a>`}`;
+      <span class="body"><b style="color:var(--gold)">FaultTrace Pro</b><small>E-scooter, BMS, Oto ECU ve tüm kartlar · sınırsız servis defteri · ${PRO_PRICE}</small></span><span class="chev">${icon('chev')}</span></a>`}`;
 }
 
 function temel() {
   return `<p class="hint" style="margin-top:0">Temel konular ve pratik saha bilgisi.</p>
     ${LESSONS.map((l) => `<details class="fault"><summary>${l.icon} ${esc(l.t)}</summary><div class="inner"><ol>${l.body.map((b) => `<li>${esc(b)}</li>`).join('')}</ol></div></details>`).join('')}
     ${li('#/komponent', 'Komponent Test Rehberi', 'Multimetre ile parça nasıl ölçülür?', '🧪')}
-    ${li('#/sozluk', 'Elektronik Sözlük', `${GLOSSARY.length} terim`, '📖')}`;
+    ${li('#/sozluk', 'Elektronik Sözlük', `${GLOSSARY.length} terim`, '📖')}
+    ${li('#/quiz', 'Bilgi Testi', '10 soruluk teknik test', '📝')}`;
 }
 
 function komponent() {
@@ -375,7 +380,8 @@ const deviceOpen = (d) => d.free || isPro();
 
 function tespitDevices() {
   return `<div class="card warn"><p>Şebeke gerilimiyle çalışırken izolasyon trafosu kullan. Enerjisiz ölçümlerden önce kondansatörleri deşarj et.</p></div>
-    <div class="section-title" style="color:var(--cyan)">1 · Cihazı seç</div>
+    <div class="section-title" style="color:var(--cyan)">1 · Kartı / cihazı seç</div>
+    <p class="hint" style="margin-top:-4px">Kartınız listede yoksa <b>Genel Elektronik Kart</b>’ı seçin: her tür kartta çalışan evrensel yöntem.</p>
     ${DEVICES.map((d) => li('#/tespit/' + d.id, d.name, `${d.faults.length} belirti`, d.icon,
       (d.badge ? `<span class="badge rare">${d.badge}</span>` : '') + (deviceOpen(d) ? '' : badge(false)))).join('')}`;
 }
@@ -447,6 +453,24 @@ function tespit(id, fiStr) {
     draw();
   });
   return `${head}<div id="wiz"></div>`;
+}
+
+// ---- Hata kodu çözücü ----
+function codeLink(go) { const [dev, fi] = go.split(':'); return `#/tespit/${dev}/${fi}`; }
+function kod() {
+  setTimeout(() => {
+    const inp = $('#kq');
+    const draw = () => {
+      const q = inp.value.replace(/\D/g, '');
+      const list = q ? SCOOTER_CODES.filter((x) => String(x.c).startsWith(q)) : SCOOTER_CODES;
+      $('#kl').innerHTML = list.length ? list.map((x) => li(codeLink(x.go), `Hata ${x.c}`, esc(x.t), `<span class="code">${x.c}</span>`, '<span class="badge free">Tespit et</span>')).join('')
+        : '<div class="empty">Bu kod listede yok. Genel Elektronik Kart tespitini kullanın.</div>';
+    };
+    inp.oninput = draw; draw();
+  });
+  return `<div class="card"><h3>E-Scooter Hata Kodları</h3><p>Göstergedeki kodu yaz; kodun anlamını gör ve tek dokunuşla adım adım tespite geç.</p>
+      <p class="hint">Xiaomi ve Segway-Ninebot ailesinde yaygın kullanılan kodlar (üretici kılavuzları). Kodlar modele ve yazılım sürümüne göre değişebilir; modelinizin kılavuzuyla doğrulayın.</p></div>
+    <div class="search">${icon('search')}<input id="kq" inputmode="numeric" placeholder="Hata kodu (örn. 18)" autocomplete="off"></div><div id="kl"></div>`;
 }
 
 // ---- Ölçüm simülatörü (eğitim) ----
@@ -618,7 +642,7 @@ function ayarlar() {
     $('#shopf').oninput = () => store.set('shop', Object.fromEntries(new FormData($('#shopf'))));
     $('#exp').onclick = () => {
       const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('du.')) data[k] = localStorage.getItem(k); }
-      download(`devreusta-yedek-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'application/json');
+      download(`faulttrace-yedek-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'application/json');
     };
     $('#imp').onchange = async (e) => {
       try {
@@ -637,10 +661,10 @@ function ayarlar() {
       <label class="f">Adres<input name="address" value="${esc(sh.address || '')}"></label></form>
     <div class="card"><h3>Yedekleme</h3><p class="hint">Tüm veriler sadece bu cihazda saklanır. Telefon değiştirmeden önce yedek al.</p>
       <div class="row" style="margin-top:10px"><button class="btn" id="exp">Yedek al</button><label class="btn">Geri yükle<input id="imp" type="file" accept=".json" hidden></label></div></div>
-    <div class="card"><h3>Hakkında</h3><p>DevreUsta v1.0 · İnternetsiz çalışır. Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
+    <div class="card"><h3>Hakkında</h3><p>FaultTrace v1.1 · İnternetsiz çalışır. Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
 }
 
-function proPage() { return isPro() ? '<div class="card"><h3>👑 Pro zaten etkin</h3><p>Teşekkürler!</p></div>' : paywall('DevreUsta Pro'); }
+function proPage() { return isPro() ? '<div class="card"><h3>👑 Pro zaten etkin</h3><p>Teşekkürler!</p></div>' : paywall('FaultTrace Pro'); }
 
 // ---- Global arama ----
 function ara() {
@@ -654,6 +678,7 @@ function ara() {
         if (norm(d.name).includes(nq)) res.push(['#/ariza/cihaz/' + d.id, d.name, 'Cihaz', d.icon]);
         for (const f of d.faults) if (norm(f.symptom + ' ' + f.causes.map((c) => c.t).join(' ')).includes(nq)) res.push(['#/ariza/cihaz/' + d.id, f.symptom, d.name + ' arızası', '🔎']);
       }
+      for (const x of SCOOTER_CODES) if (nq.includes(String(x.c)) || norm(x.t).includes(nq)) res.push([codeLink(x.go), `Hata ${x.c}: ${x.t}`, 'E-scooter hata kodu', '⚠️']);
       for (const c of CALCS) if (norm(c.t + ' ' + c.s).includes(nq)) res.push(['#/hesap/' + c.id, c.t, 'Hesaplama', '🧮']);
       for (const c of COMPONENT_TESTS) if (norm(c.name).includes(nq)) res.push(['#/komponent', c.name + ' nasıl ölçülür', 'Komponent testi', '🧪']);
       for (const [t, d] of GLOSSARY) if (norm(t).includes(nq)) res.push(['#/sozluk', t, d.slice(0, 60), '📖']);
@@ -669,7 +694,7 @@ function notFound() { return '<div class="empty">Sayfa bulunamadı. <a href="#/"
 
 // ---------- Router ----------
 const ROUTES = [
-  [/^$/, () => ['DevreUsta', home(), null, 'home']],
+  [/^$/, () => ['FaultTrace', home(), null, 'home']],
   [/^temel$/, () => ['Temel Elektronik', temel(), '']],
   [/^komponent$/, () => ['Komponent Testi', komponent(), '']],
   [/^sozluk$/, () => ['Elektronik Sözlük', sozluk(), '']],
@@ -683,12 +708,13 @@ const ROUTES = [
   [/^tespit$/, () => ['Arıza Tespit', tespitDevices(), '']],
   [/^tespit\/(\w+)$/, (m) => [DEVICES.find((d) => d.id === m[1])?.name ?? 'Arıza Tespit', tespitSymptoms(m[1]), 'tespit']],
   [/^tespit\/(\w+)\/(\d+)$/, (m) => ['Arıza Tespit', tespit(m[1], m[2]), 'tespit/' + m[1]]],
+  [/^kod$/, () => ['Hata Kodu Çözücü', kod(), '']],
   [/^sim$/, () => ['Ölçüm Simülatörü', oyunList(), '']],
   [/^sim\/(\d+)$/, (m) => ['Simülatör · Senaryo ' + m[1], oyun(m[1]), 'sim']],
   [/^servis$/, () => ['Servis Defteri', servis(), null, 'servis']],
   [/^servis\/(yeni|\d+)$/, (m, p) => [m[1] === 'yeni' ? 'Yeni Servis Kaydı' : 'Servis #' + m[1], servisForm(m[1], p), 'servis', 'servis']],
   [/^ayarlar$/, () => ['Ayarlar', ayarlar(), null, 'ayarlar']],
-  [/^pro$/, () => ['DevreUsta Pro', proPage(), '']],
+  [/^pro$/, () => ['FaultTrace Pro', proPage(), '']],
   [/^ara$/, () => ['Ara', ara(), '']],
 ];
 
@@ -696,11 +722,11 @@ function route() {
   const raw = location.hash.replace(/^#\/?/, '');
   const [path, qs] = raw.split('?');
   const params = new URLSearchParams(qs || '');
-  let out = ['DevreUsta', notFound(), ''];
+  let out = ['FaultTrace', notFound(), ''];
   for (const [re, fn] of ROUTES) { const m = path.match(re); if (m) { out = fn(m, params); break; } }
   const [title, html, parent, tab] = out;
   $('#title').textContent = title;
-  document.title = title === 'DevreUsta' ? 'DevreUsta – Elektronik Tamir Rehberi' : `${title} · DevreUsta`;
+  document.title = title === 'FaultTrace' ? 'FaultTrace – PCB Arıza Tespit' : `${title} · FaultTrace`;
   view.innerHTML = html;
   const back = $('#backBtn');
   back.hidden = parent === null || parent === undefined;

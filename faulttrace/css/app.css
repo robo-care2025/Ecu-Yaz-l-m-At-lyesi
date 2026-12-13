@@ -232,3 +232,4 @@ mark { background: #22d3ee44; color: inherit; border-radius: 3px; }
 .mlog .ans { margin-left: auto; color: var(--gold); font-weight: 700; text-align: right; max-width: 40%; }
 label.check { display: flex; gap: 10px; padding: 8px 0; color: var(--text); font-size: 15px; }
 label.check input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--cyan); }
+.list-item .code { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #eab3081f; color: var(--gold); font-weight: 900; font-size: 17px; border: 1px solid #eab30866; }

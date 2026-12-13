@@ -1,9 +1,9 @@
 {
-  "name": "devreusta",
+  "name": "faulttrace",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DevreUsta - Elektronik tamir ve arıza teşhis rehberi (PWA)",
+  "description": "FaultTrace - PCB arıza tespit sistemi (PWA)",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
     "e2e": "node tests/e2e.mjs",

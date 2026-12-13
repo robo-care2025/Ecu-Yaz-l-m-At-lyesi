@@ -1,4 +1,4 @@
-// DevreUsta - Hesaplama motoru (saf fonksiyonlar, tarayıcı ve Node'da çalışır)
+// FaultTrace - Hesaplama motoru (saf fonksiyonlar, tarayıcı ve Node'da çalışır)
 
 const PREFIXES = [
   [1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''],

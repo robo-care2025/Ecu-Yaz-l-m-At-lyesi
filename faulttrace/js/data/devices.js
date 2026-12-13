@@ -2,7 +2,10 @@
 // p: olasılık (3 = yüksek, 2 = orta, 1 = düşük)
 // mode: ACV, DCV, Ω, Diyot, ESR, Scope
 
+import { BOARD_DEVICES } from './boards.js';
+
 export const DEVICES = [
+  ...BOARD_DEVICES,
   {
     id: 'smps', name: 'SMPS / Adaptör', icon: '🔌', free: true,
     blocks: ['AC giriş + sigorta', 'EMI filtre', 'Köprü + ana kondansatör (~310V)', 'PWM IC + MOSFET', 'Trafo', 'Sekonder diyot + filtre', 'Geri besleme (TL431 + optokuplör)'],

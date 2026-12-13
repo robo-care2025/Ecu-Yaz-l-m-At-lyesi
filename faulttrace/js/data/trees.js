@@ -3,7 +3,10 @@
 // Düğüm: { q: soru/ölçüm, where, mode, expect, a: [[cevap, sonrakiDüğüm]] }
 // Sonuç: { r: arızalı parça/teşhis, fix: onarım, part: servis kaydına yazılacak parça }
 
+import { BOARD_TREES } from './boards.js';
+
 export const TREES = {
+  ...BOARD_TREES,
   // ---------------- SMPS ----------------
   'smps:0': {
     start: 'mos',

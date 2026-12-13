@@ -1,7 +1,7 @@
 {
-  "name": "DevreUsta – Elektronik Tamir Rehberi",
-  "short_name": "DevreUsta",
-  "description": "Arıza teşhis, hesaplamalar, sanal arıza avı ve servis defteri. İnternetsiz çalışır.",
+  "name": "FaultTrace – PCB Arıza Tespit",
+  "short_name": "FaultTrace",
+  "description": "Elektronik kart arıza tespiti, hata kodları, hesaplamalar ve servis defteri. İnternetsiz çalışır.",
   "lang": "tr",
   "start_url": "./#/",
   "scope": "./",
