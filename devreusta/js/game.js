@@ -1,4 +1,4 @@
-// Sanal Arıza Avı - oyun motoru (saf mantık)
+// Ölçüm Simülatörü (eğitim) - simülasyon motoru (saf mantık)
 // Lineer güç kaynağı zinciri: AC → F1 → T1 → BR1 → C1 → U1 → C2 → Çıkış
 
 const PARTS = [

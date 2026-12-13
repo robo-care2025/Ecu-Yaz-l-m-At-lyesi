@@ -2,6 +2,7 @@
 import * as C from './calc.js';
 import * as G from './game.js';
 import { DEVICES, DIAG_STEPS } from './data/devices.js';
+import { TREES } from './data/trees.js';
 import { GLOSSARY, QUIZ, COMPONENT_TESTS, LESSONS } from './data/content.js';
 import { esc, norm, waLink, readyMessage, formatTL, toCSV, jobStats, STATUSES, highlight } from './util.js';
 
@@ -24,7 +25,7 @@ const IC = {
   calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v6"/>',
   quiz: '<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M9.5 8a2.5 2.5 0 014.5 1.5c0 1.5-2 2-2 3M12 14.5h.01"/>',
   diag: '<rect x="2" y="4" width="14" height="11" rx="2"/><circle cx="17" cy="15" r="4"/><path d="M20 18l2.5 2.5M4 10h2l1.5-3 2 6 1.5-3H13"/>',
-  game: '<path d="M7 2v6M17 2v6"/><rect x="4" y="8" width="16" height="10" rx="3"/><path d="M10 13h4M12 11v4M7 18v4M17 18v4"/>',
+  game: '<rect x="3" y="2" width="12" height="20" rx="2"/><rect x="5.5" y="4.5" width="7" height="5" rx="1"/><circle cx="9" cy="15" r="3"/><path d="M15 8h3l3 13"/>',
   comp: '<path d="M2 12h5M17 12h5"/><rect x="7" y="8" width="10" height="8" rx="1"/><path d="M10 8v8M14 8v8"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/><path d="M9 8h3l-2 5h3"/>',
   car: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 12h14"/>',
@@ -78,9 +79,10 @@ function paywall(title = 'Profesyonel Arıza Teşhis Merkezi') {
     <h3>${title}</h3>
     <p class="hint" style="font-size:15px">${nDev} cihazın tamamı açık: ${nTp} kritik test noktası, ${nF} arıza senaryosu, Oto ECU teşhisi, sınırsız servis defteri.</p>
     <ul>
+      <li>Tüm cihazlarda adım adım arıza tespiti: ölç, sonucu seç, arızalı parçayı bul</li>
       <li>Oto ECU (motor beyni) arızaları: CAN, 5V ref, enjektör/ateşleme sürücüleri</li>
       <li>Sınırsız servis kaydı, Excel (CSV) dışa aktarma, servis fişi yazdırma</li>
-      <li>Sanal Arıza Avı'nın tüm seviyeleri</li>
+      <li>Ölçüm simülatörünün tüm senaryoları</li>
       <li>11 adımlı profesyonel teşhis rehberi</li>
       <li>Reklamsız, internetsiz çalışır</li>
     </ul>
@@ -113,18 +115,20 @@ const TIPS = [
 function home() {
   const tip = TIPS[new Date().getDate() % TIPS.length];
   const tiles = [
-    ['#/temel', 'Temel Elektronik', 'chip', 'var(--cyan)'],
-    ['#/hesap', 'Hesaplamalar', 'calc', 'var(--green)'],
-    ['#/quiz', 'Quiz', 'quiz', 'var(--gold)'],
-    ['#/ariza', 'Arıza Teşhis', 'diag', 'var(--red)'],
-    ['#/oyun', 'Sanal Arıza Avı', 'game', 'var(--orange)', 'YENİ'],
+    ['#/ariza/cihaz', 'Arıza Rehberi', 'diag', 'var(--red)'],
+    ['#/tespit/ecu', 'Oto ECU Tespit', 'car', 'var(--pink)', 'NADİR'],
     ['#/komponent', 'Komponent Testi', 'comp', 'var(--violet)'],
-    ['#/sozluk', 'Elektronik Sözlük', 'book', 'var(--blue)'],
-    ['#/ariza/cihaz/ecu', 'Oto ECU Teşhis', 'car', 'var(--pink)', 'NADİR'],
+    ['#/hesap', 'Hesaplamalar', 'calc', 'var(--green)'],
     ['#/servis', 'Servis Defteri', 'wrench', 'var(--cyan)'],
+    ['#/sim', 'Ölçüm Simülatörü', 'game', 'var(--orange)'],
+    ['#/temel', 'Temel Elektronik', 'chip', 'var(--cyan)'],
+    ['#/sozluk', 'Elektronik Sözlük', 'book', 'var(--blue)'],
+    ['#/quiz', 'Bilgi Testi', 'quiz', 'var(--gold)'],
   ];
   return `
-    <div class="hero">${LOGO}<h2>DEVREUSTA</h2><p>Elektronik Tamir · Teşhis · Servis</p></div>
+    <div class="hero">${LOGO}<h2>DEVREUSTA</h2><p>Elektronik Arıza Tespit · Servis</p></div>
+    <a class="start-card" href="#/tespit"><span class="ic">${icon('diag')}</span>
+      <span><b>Arıza Tespit Başlat</b><small>Cihazı ve belirtiyi seç, ölçümlerine göre arızalı parçayı bul</small></span>${icon('chev')}</a>
     <div class="grid">${tiles.map(([h, t, i, c, tag]) => `
       <a class="tile" href="${h}" style="--c:${c}">${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon(i)}</span>${t}</a>`).join('')}
     </div>
@@ -300,7 +304,7 @@ function quiz() {
   const draw = () => {
     if (i >= qs.length) {
       if (score > best) store.set('quiz.best', score);
-      $('#qz').innerHTML = `<div class="card" style="text-align:center"><div class="stars">${'★'.repeat(score >= 9 ? 3 : score >= 6 ? 2 : 1)}</div>
+      $('#qz').innerHTML = `<div class="card" style="text-align:center"><div class="stars">%${score * 10}</div>
         <h3>${score} / ${qs.length}</h3><p>${score >= 9 ? 'Usta seviyesi!' : score >= 6 ? 'İyi gidiyorsun.' : 'Temel Elektronik bölümüne göz at.'}</p>
         <p class="hint">En iyi skor: ${Math.max(best, score)}/10</p>
         <button class="btn primary block" id="again" style="margin-top:12px">Tekrar oyna</button></div>`;
@@ -327,10 +331,11 @@ function quiz() {
 function ariza() {
   return `<div class="card warn"><h3>⚠️ Güvenlik Uyarısı</h3>
       <p>Şebeke gerilimi öldürücüdür. İzolasyon trafosu kullan, büyük kondansatörleri dirençle deşarj et. Yapılan işlemlerin sorumluluğu kullanıcıya aittir.</p></div>
+    ${li('#/tespit', 'Arıza Tespit Başlat', 'Cihaz → belirti → ölçüm → arızalı parça', '🎯')}
     ${li('#/ariza/rehber', 'Adım Adım Teşhis Rehberi', 'Güvenlikten teslime 11 adım', '🧭', badge(false))}
     ${li('#/ariza/cihaz', 'Cihaza Göre Teşhis', `${DEVICES.length} cihaz · belirti → neden → ölçüm → onarım`, '🔎')}
     ${li('#/komponent', 'Komponent Test Rehberi', 'Diyot, MOSFET, kondansatör, röle…', '🧪')}
-    ${li('#/oyun', 'Sanal Arıza Avı', 'Sanal multimetreyle ölç, bozuk parçayı bul', '🎮', '<span class="badge rare">YENİ</span>')}
+    ${li('#/sim', 'Ölçüm Simülatörü', 'Eğitim: sanal devrede ölçüm yaparak teşhis pratiği', '📟')}
     ${paywall()}`;
 }
 
@@ -352,7 +357,8 @@ function cihaz(id) {
       <h4 style="margin:10px 0 8px;color:var(--muted);font-size:13px">BLOK DİYAGRAMI</h4>
       <div class="blocks">${d.blocks.map((b) => `<span class="blk">${esc(b)}</span>`).join('<span class="arr">→</span>')}</div></div>
     <div class="section-title">Arıza senaryoları</div>
-    ${d.faults.map((f) => `<details class="fault"><summary>${esc(f.symptom)}</summary><div class="inner">
+    ${d.faults.map((f, fi) => `<details class="fault"><summary>${esc(f.symptom)}</summary><div class="inner">
+      <a class="btn primary small" href="#/tespit/${d.id}/${fi}">${icon('diag')} Adım adım tespit et</a>
       <h4>Olası nedenler</h4>${[...f.causes].sort((a, b) => b.p - a.p).map((c) => `<span class="chip p${c.p}">${['', 'Düşük', 'Orta', 'Yüksek'][c.p]} · ${esc(c.t)}</span>`).join('')}
       <h4>Ölçüm adımları</h4><ol>${f.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       <h4>Onarım önerisi</h4><p>${esc(f.fix)}</p>
@@ -364,23 +370,101 @@ function cihaz(id) {
     </table></div>`;
 }
 
-// ---- Oyun ----
+// ---- Arıza tespit sihirbazı ----
+const deviceOpen = (d) => d.free || isPro();
+
+function tespitDevices() {
+  return `<div class="card warn"><p>Şebeke gerilimiyle çalışırken izolasyon trafosu kullan. Enerjisiz ölçümlerden önce kondansatörleri deşarj et.</p></div>
+    <div class="section-title" style="color:var(--cyan)">1 · Cihazı seç</div>
+    ${DEVICES.map((d) => li('#/tespit/' + d.id, d.name, `${d.faults.length} belirti`, d.icon,
+      (d.badge ? `<span class="badge rare">${d.badge}</span>` : '') + (deviceOpen(d) ? '' : badge(false)))).join('')}`;
+}
+
+function tespitSymptoms(id) {
+  const d = DEVICES.find((x) => x.id === id);
+  if (!d) return notFound();
+  if (!deviceOpen(d)) return paywall(d.name + ' Arıza Tespiti');
+  return `<div class="section-title" style="color:var(--cyan)">2 · Belirtiyi seç</div>
+    ${d.faults.map((f, i) => li(`#/tespit/${d.id}/${i}`, esc(f.symptom), TREES[d.id + ':' + i] ? 'Ölçüme dayalı tespit' : 'Kontrol listesi', d.icon)).join('')}`;
+}
+
+function tespit(id, fiStr) {
+  const d = DEVICES.find((x) => x.id === id);
+  const f = d?.faults[+fiStr];
+  if (!f) return notFound();
+  if (!deviceOpen(d)) return paywall(d.name + ' Arıza Tespiti');
+  const tree = TREES[d.id + ':' + fiStr];
+  const head = `<div class="card"><small class="hint">${d.icon} ${esc(d.name)}</small><h3>${esc(f.symptom)}</h3></div>`;
+  const servisLink = (diag, part) => `#/servis/yeni?cihaz=${encodeURIComponent(d.name)}&sikayet=${encodeURIComponent(f.symptom)}&tespit=${encodeURIComponent(diag)}&parca=${encodeURIComponent(part || '')}`;
+
+  if (!tree) {
+    // Ağaç yoksa: etkileşimli kontrol listesi
+    setTimeout(() => {
+      const upd = () => { const n = $$('#chk input:checked').length; $('#chkn').textContent = `${n}/${f.steps.length} adım tamamlandı`; };
+      $$('#chk input').forEach((c) => c.onchange = upd); upd();
+    });
+    return `${head}<div class="section-title" style="color:var(--cyan)">Kontrol listesi</div>
+      <div class="card" id="chk">${f.steps.map((s, i) => `<label class="check"><input type="checkbox"> <span>${i + 1}. ${esc(s)}</span></label>`).join('')}
+      <p class="hint" id="chkn"></p></div>
+      <div class="section-title">Olası nedenler (olasılık sırasıyla)</div>
+      <div class="card">${[...f.causes].sort((a, b) => b.p - a.p).map((c) => `<span class="chip p${c.p}">${['', 'Düşük', 'Orta', 'Yüksek'][c.p]} · ${esc(c.t)}</span>`).join('')}
+      <h4 style="margin:14px 0 4px;color:var(--cyan)">Onarım önerisi</h4><p>${esc(f.fix)}</p></div>
+      <a class="btn primary block" href="${servisLink(f.fix, '')}">${icon('plus')} Servis kaydı aç</a>`;
+  }
+
+  const path = []; // {id, ans}
+  setTimeout(() => {
+    const box = $('#wiz');
+    const draw = () => {
+      const cur = path.length ? tree[path[path.length - 1].next] : tree[tree.start];
+      const logHtml = path.length ? `<div class="section-title" style="color:var(--muted)">Ölçüm kaydı</div><div class="card mlog">${path.map((p, i) => {
+        const n = tree[p.id];
+        return `<div class="mrow"><span class="n">${i + 1}</span><span><b>${esc(n.q)}</b><small>${esc(n.mode || '')} · ${esc(n.where || '')}</small></span><span class="ans">${esc(p.ans)}</span></div>`;
+      }).join('')}</div>` : '';
+      if (cur.r) {
+        const log = path.map((p) => `${tree[p.id].q}: ${p.ans}`).join('\n');
+        const diag = `${cur.r}\n\nÖlçümler:\n${log}`;
+        box.innerHTML = `<div class="card verdict"><small>TESPİT</small><h3>${esc(cur.r)}</h3>
+            <h4>Onarım</h4><p>${esc(cur.fix)}</p>${cur.part && cur.part !== '—' ? `<h4>Değişecek parça</h4><p>${esc(cur.part)}</p>` : ''}</div>
+          <div class="row"><button class="btn" id="undo">← Son adımı geri al</button><a class="btn primary" id="tosrv" href="${servisLink(diag, cur.part === '—' ? '' : cur.part)}">${icon('plus')} Servis kaydı</a></div>
+          ${logHtml}<button class="btn block" id="reset" style="margin-top:12px">Baştan başla</button>`;
+      } else {
+        const step = path.length + 1;
+        box.innerHTML = `<div class="card mstep"><small>ADIM ${step}</small><h3>${esc(cur.q)}</h3>
+            <div class="mgrid">${cur.where ? `<span>Nerede</span><b>${esc(cur.where)}</b>` : ''}${cur.mode ? `<span>Mod</span><b class="mode">${esc(cur.mode)}</b>` : ''}${cur.expect ? `<span>Beklenen</span><b>${esc(cur.expect)}</b>` : ''}</div></div>
+          <p class="hint" style="margin:4px 0 8px">Ölçüm sonucun:</p>
+          ${cur.a.map(([label], i) => `<button class="qopt ansb" data-i="${i}">${esc(label)}</button>`).join('')}
+          ${path.length ? '<button class="btn small" id="undo" style="margin-top:6px">← Geri</button>' : ''}${logHtml}`;
+        $$('.ansb').forEach((b) => b.onclick = () => {
+          const [label, next] = cur.a[+b.dataset.i];
+          path.push({ id: path.length ? path[path.length - 1].next : tree.start, ans: label, next });
+          draw(); window.scrollTo(0, 0);
+        });
+      }
+      const u = $('#undo'); if (u) u.onclick = () => { path.pop(); draw(); };
+      const r = $('#reset'); if (r) r.onclick = () => { path.length = 0; draw(); };
+    };
+    draw();
+  });
+  return `${head}<div id="wiz"></div>`;
+}
+
+// ---- Ölçüm simülatörü (eğitim) ----
 function oyunList() {
   const best = store.get('game.best', {});
-  return `<div class="card"><h3>🎮 Sanal Arıza Avı</h3><p>Sanal multimetreyle test noktalarını ölç, bozuk parçayı bul. Her ölçüm −5, yanlış teşhis −20 puan. Gerilimi enerjili, direnci enerjisiz ölç!</p></div>
+  return `<div class="card"><h3>📟 Ölçüm Simülatörü</h3><p>Eğitim amaçlı sanal devre. Multimetre modunu seç, test noktalarını ve parçaları ölç, arızalı parçayı tespit et. Gerilim enerjili, direnç/diyot/ESR enerjisiz ölçülür. Amaç: en az ölçümle doğru teşhis.</p></div>
     ${G.LEVELS.map((L) => {
       const open = L.free || isPro();
-      const st = best[L.n] ? '★'.repeat(G.stars(best[L.n])) + '☆'.repeat(3 - G.stars(best[L.n])) : '☆☆☆';
-      return `<a class="list-item lvl" href="#/oyun/${L.n}"><span class="num">${L.n}</span><span class="body"><b>${esc(L.title)}</b>
-        <small style="color:var(--gold)">${st}${best[L.n] ? ' · ' + best[L.n] + ' puan' : ''}</small></span>${open ? '' : badge(false)}<span class="chev">${icon('chev')}</span></a>`;
+      return `<a class="list-item lvl" href="#/sim/${L.n}"><span class="num">${L.n}</span><span class="body"><b>${esc(L.title)}</b>
+        <small>${best[L.n] ? '✓ Tamamlandı · verimlilik %' + best[L.n] : esc(L.story.slice(0, 60)) + '…'}</small></span>${open ? '' : badge(false)}<span class="chev">${icon('chev')}</span></a>`;
     }).join('')}
-    ${isPro() ? '' : paywall('Tüm Arıza Avı seviyeleri')}`;
+    ${isPro() ? '' : paywall('Tüm simülatör senaryoları')}`;
 }
 
 function oyun(nStr) {
   const L = G.LEVELS.find((x) => x.n === +nStr);
   if (!L) return notFound();
-  if (!L.free && !isPro()) return paywall(`Seviye ${L.n}: ${L.title}`);
+  if (!L.free && !isPro()) return paywall(`Senaryo ${L.n}: ${L.title}`);
   const game = G.newGame(L.n);
   let mode = 'DCV';
   const last = {};
@@ -415,21 +499,21 @@ function oyun(nStr) {
     $$('[data-g]').forEach((b) => b.onclick = () => {
       const r = G.guess(game, b.dataset.g);
       $('#score').textContent = game.score;
-      if (!r.correct) { b.classList.add('danger'); b.disabled = true; toast('Yanlış teşhis −20'); $('#ghint').innerHTML = `<div class="card warn"><p>${esc(r.hint)}</p></div>`; return; }
+      if (!r.correct) { b.classList.add('danger'); b.disabled = true; toast('Yanlış teşhis'); $('#ghint').innerHTML = `<div class="card warn"><p>${esc(r.hint)}</p></div>`; return; }
       const best = store.get('game.best', {}); if (!best[L.n] || r.score > best[L.n]) { best[L.n] = r.score; store.set('game.best', best); }
       const next = G.LEVELS.find((x) => x.n === L.n + 1);
-      $('#gamebox').innerHTML = `<div class="card" style="text-align:center"><div class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div>
-        <h3>Arıza bulundu: ${esc(L.fault)} · ${r.score} puan</h3><p style="text-align:left;margin-top:8px">${esc(r.explain)}</p>
-        <div class="row" style="margin-top:14px"><a class="btn" href="#/oyun">Seviyeler</a>${next ? `<a class="btn primary" href="#/oyun/${next.n}">Sonraki seviye</a>` : ''}</div></div>`;
+      $('#gamebox').innerHTML = `<div class="card verdict"><small>TESPİT DOĞRU</small><h3>Arızalı parça: ${esc(L.fault)}</h3>
+        <p class="hint">${game.measured.size} ölçüm · ${game.wrong.length} yanlış teşhis · verimlilik %${r.score}</p><p style="margin-top:8px">${esc(r.explain)}</p>
+        <div class="row" style="margin-top:14px"><a class="btn" href="#/sim">Senaryolar</a>${next ? `<a class="btn primary" href="#/sim/${next.n}">Sonraki senaryo</a>` : ''}</div></div>`;
       window.scrollTo(0, 0);
     });
   });
   return `<div id="gamebox">
-    <div class="card"><h3>Seviye ${L.n}: ${esc(L.title)}</h3><p>${esc(L.story)}</p><p class="hint">Puan: <b id="score" style="color:var(--gold)">100</b></p></div>
+    <div class="card"><h3>Senaryo ${L.n}: ${esc(L.title)}</h3><p>${esc(L.story)}</p><p class="hint">Verimlilik: %<b id="score" style="color:var(--gold)">100</b></p></div>
     <div class="meter"><div class="lcd" id="lcd">– – – –<small>Mod seç ve ölç</small></div>
       <div class="modes">${G.MODES.map((m) => `<button data-m="${m}">${m}</button>`).join('')}</div><div class="pwr" id="pwr"></div></div>
     <div class="chain">${chain()}</div>
-    <div class="section-title" style="color:var(--orange)">Teşhisin: arızalı parça hangisi?</div>
+    <div class="section-title" style="color:var(--orange)">Tespitin: arızalı parça hangisi?</div>
     <div class="row">${parts.map((p) => `<button class="btn small" data-g="${p.id}">${p.id}</button>`).join('')}</div>
     <div id="ghint" style="margin-top:12px"></div></div>`;
 }
@@ -479,7 +563,7 @@ function servisForm(noStr, params) {
   const isNew = noStr === 'yeni';
   if (isNew && !isPro() && all.length >= FREE_JOB_LIMIT) return `<div class="card"><h3>Kayıt sınırı doldu</h3><p>Ücretsiz sürümde ${FREE_JOB_LIMIT} servis kaydı tutabilirsin.</p></div>${paywall('Sınırsız Servis Defteri')}`;
   const j = isNew
-    ? { no: all.reduce((m, x) => Math.max(m, x.no), 0) + 1, date: new Date().toISOString().slice(0, 10), status: 'bekliyor', device: params.get('cihaz') || '', complaint: params.get('sikayet') || '' }
+    ? { no: all.reduce((m, x) => Math.max(m, x.no), 0) + 1, date: new Date().toISOString().slice(0, 10), status: 'bekliyor', device: params.get('cihaz') || '', complaint: params.get('sikayet') || '', diagnosis: params.get('tespit') || '', parts: params.get('parca') || '' }
     : all.find((x) => x.no === +noStr);
   if (!j) return notFound();
   const f = (k, label, type = 'text', extra = '') => `<label class="f">${label}<input name="${k}" type="${type}" value="${esc(j[k] ?? '')}" ${extra}></label>`;
@@ -591,13 +675,16 @@ const ROUTES = [
   [/^sozluk$/, () => ['Elektronik Sözlük', sozluk(), '']],
   [/^hesap$/, () => ['Hesaplamalar', hesapList(), null, 'hesap']],
   [/^hesap\/([\w-]+)$/, (m) => [CALCS.find((c) => c.id === m[1])?.t ?? 'Hesap', hesapCalc(m[1]), 'hesap', 'hesap']],
-  [/^quiz$/, () => ['Quiz', quiz(), '']],
+  [/^quiz$/, () => ['Bilgi Testi', quiz(), '']],
   [/^ariza$/, () => ['Arıza Teşhis', ariza(), '']],
   [/^ariza\/rehber$/, () => ['Teşhis Rehberi', rehber(), 'ariza']],
   [/^ariza\/cihaz$/, () => ['Cihaza Göre Teşhis', cihazList(), 'ariza']],
   [/^ariza\/cihaz\/(\w+)$/, (m) => [DEVICES.find((d) => d.id === m[1])?.name ?? 'Cihaz', cihaz(m[1]), 'ariza/cihaz']],
-  [/^oyun$/, () => ['Sanal Arıza Avı', oyunList(), '']],
-  [/^oyun\/(\d+)$/, (m) => ['Arıza Avı · Seviye ' + m[1], oyun(m[1]), 'oyun']],
+  [/^tespit$/, () => ['Arıza Tespit', tespitDevices(), '']],
+  [/^tespit\/(\w+)$/, (m) => [DEVICES.find((d) => d.id === m[1])?.name ?? 'Arıza Tespit', tespitSymptoms(m[1]), 'tespit']],
+  [/^tespit\/(\w+)\/(\d+)$/, (m) => ['Arıza Tespit', tespit(m[1], m[2]), 'tespit/' + m[1]]],
+  [/^sim$/, () => ['Ölçüm Simülatörü', oyunList(), '']],
+  [/^sim\/(\d+)$/, (m) => ['Simülatör · Senaryo ' + m[1], oyun(m[1]), 'sim']],
   [/^servis$/, () => ['Servis Defteri', servis(), null, 'servis']],
   [/^servis\/(yeni|\d+)$/, (m, p) => [m[1] === 'yeni' ? 'Yeni Servis Kaydı' : 'Servis #' + m[1], servisForm(m[1], p), 'servis', 'servis']],
   [/^ayarlar$/, () => ['Ayarlar', ayarlar(), null, 'ayarlar']],

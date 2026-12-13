@@ -1,8 +1,8 @@
 // DevreUsta service worker: önce önbellek, internetsiz çalışır
-const CACHE = 'devreusta-v1';
+const CACHE = 'devreusta-v2';
 const ASSETS = [
   './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js', 'js/data/devices.js', 'js/data/content.js',
+  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js', 'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

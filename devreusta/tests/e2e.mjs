@@ -47,7 +47,7 @@ await step('Ana sayfa: 9 kutu, başlık', async () => {
 
 await step('Tüm sayfalar hatasız açılıyor', async () => {
   const routes = ['temel', 'komponent', 'sozluk', 'hesap', 'quiz', 'ariza', 'ariza/rehber', 'ariza/cihaz', 'ariza/cihaz/smps', 'ariza/cihaz/tv',
-    'ariza/cihaz/ecu', 'oyun', 'oyun/1', 'servis', 'servis/yeni', 'ayarlar', 'pro', 'ara',
+    'ariza/cihaz/ecu', 'sim', 'sim/1', 'tespit', 'tespit/smps', 'tespit/smps/0', 'tespit/smps/1', 'tespit/tv/3', 'servis', 'servis/yeni', 'ayarlar', 'pro', 'ara',
     'hesap/ohm', 'hesap/renk', 'hesap/smd', 'hesap/kond', 'hesap/led', 'hesap/bolucu', 'hesap/seripar', 'hesap/555', 'hesap/rc', 'hesap/lc', 'hesap/reg', 'hesap/enerji'];
   for (const r of routes) {
     await go(r);
@@ -87,14 +87,14 @@ await step('LED ve SMD hesapları', async () => {
 await step('Ücretsiz sürümde Pro kilitleri', async () => {
   await go('ariza/cihaz/ecu');
   assert.ok(await page.locator('.paywall').count());
-  await go('oyun/3');
+  await go('sim/3');
   assert.ok(await page.locator('.paywall').count());
   await go('ariza');
   await shot('03-ariza-teshis');
 });
 
-await step('Sanal Arıza Avı seviye 1: ölç, yanlış ve doğru teşhis', async () => {
-  await go('oyun/1');
+await step('Ölçüm simülatörü senaryo 1: ölç, yanlış ve doğru tespit', async () => {
+  await go('sim/1');
   await page.click('.modes button[data-m=ACV]');
   await page.click('.tpb[data-t=TP0]');
   assert.match(await page.textContent('#lcd'), /230/);
@@ -109,11 +109,11 @@ await step('Sanal Arıza Avı seviye 1: ölç, yanlış ve doğru teşhis', asyn
   await page.click('[data-g=T1]');
   assert.equal(await page.textContent('#score'), '65');
   await page.click('[data-g=F1]');
-  assert.match(await page.textContent('#gamebox'), /Arıza bulundu: F1/);
-  assert.match(await page.textContent('#gamebox'), /★★☆/);
+  assert.match(await page.textContent('#gamebox'), /Arızalı parça: F1/);
+  assert.match(await page.textContent('#gamebox'), /3 ölçüm · 1 yanlış/);
   await shot('05-oyun-sonuc');
-  await go('oyun');
-  assert.match(await page.textContent('#view'), /65 puan/);
+  await go('sim');
+  assert.match(await page.textContent('#view'), /verimlilik %65/);
 });
 
 await step('Servis defteri: kayıt, XSS koruması, WhatsApp, istatistik', async () => {
@@ -137,10 +137,40 @@ await step('Servis defteri: kayıt, XSS koruması, WhatsApp, istatistik', async 
   assert.match(await page.textContent('#jl'), /Vestel LED TV/);
 });
 
+await step('Arıza tespit sihirbazı: SMPS sigorta atık → köprü diyot → servis kaydı', async () => {
+  await go('');
+  await page.click('.start-card');
+  await page.click('a[href="#/tespit/smps"]');
+  await page.click('a[href="#/tespit/smps/0"]');
+  assert.match(await page.textContent('.mstep'), /MOSFET/);
+  assert.match(await page.textContent('.mstep'), /Diyot/);
+  await page.click('.ansb >> text=Normal');                       // MOSFET sağlam
+  assert.match(await page.textContent('.mstep'), /Köprü/);
+  await shot('03b-tespit-adim');
+  await page.click('.ansb >> text=kısa');                         // köprü kısa
+  assert.match(await page.textContent('.verdict'), /Köprü diyot kısa devre/);
+  assert.equal(await page.locator('.mlog .mrow').count(), 2);
+  await shot('03c-tespit-sonuc');
+  await page.click('#undo');                                      // geri al
+  assert.match(await page.textContent('.mstep'), /Köprü/);
+  await page.click('.ansb >> text=kısa');
+  await page.click('#tosrv');
+  await page.waitForURL(/servis\/yeni/);
+  assert.equal(await page.inputValue('[name=device]'), 'SMPS / Adaptör');
+  assert.match(await page.inputValue('[name=diagnosis]'), /Köprü diyot kısa devre[\s\S]*MOSFET Drain–Source/);
+  assert.match(await page.inputValue('[name=parts]'), /Köprü diyot/);
+});
+
+await step('Ağacı olmayan arızada kontrol listesi', async () => {
+  await go('tespit/tv/3');
+  await page.click('#chk input >> nth=0');
+  assert.match(await page.textContent('#chkn'), /1\/3/);
+});
+
 await step('Arıza sayfasından servis kaydı ön doldurma', async () => {
   await go('ariza/cihaz/smps');
   await page.click('details.fault summary');
-  await page.click('details.fault[open] a.btn');
+  await page.click('details.fault[open] a[href*=servis]');
   assert.equal(await page.inputValue('[name=device]'), 'SMPS / Adaptör');
   assert.match(await page.inputValue('[name=complaint]'), /sigorta/);
 });
@@ -176,7 +206,7 @@ await step('Pro satın alma (test modu) kilitleri açıyor', async () => {
   await shot('06-oto-ecu');
   await go('servis/yeni');
   assert.ok(await page.locator('#jf').count());
-  await go('oyun/5');
+  await go('sim/5');
   assert.ok(await page.locator('.meter').count());
 });
 
