@@ -1,0 +1,12 @@
+{
+  "name": "devreusta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DevreUsta - Elektronik tamir ve arıza teşhis rehberi (PWA)",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "e2e": "node tests/e2e.mjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}
