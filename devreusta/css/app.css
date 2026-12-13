@@ -207,3 +207,6 @@ mark { background: #22d3ee44; color: inherit; border-radius: 3px; }
 }
 .part .body { flex: 1; min-width: 0; }
 .part .body b, .part .read { display: block; }
+.modal { position: fixed; inset: 0; z-index: 60; background: #000a; display: grid; place-items: center; padding: 20px; }
+.modal-box { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.modal-box p { margin: 0 0 16px; font-size: 17px; }

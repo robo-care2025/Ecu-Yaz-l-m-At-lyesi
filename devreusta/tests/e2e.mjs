@@ -34,7 +34,7 @@ await ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType:
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-page.on('dialog', (d) => d.accept());
+page.on('dialog', (d) => { errors.push('native dialog: ' + d.message()); d.accept(); });
 const go = async (h) => { await page.goto(BASE + '#/' + h); await page.waitForTimeout(80); };
 const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
@@ -145,6 +145,16 @@ await step('Arıza sayfasından servis kaydı ön doldurma', async () => {
   assert.match(await page.inputValue('[name=complaint]'), /sigorta/);
 });
 
+await step('Kayıt silme onay penceresi', async () => {
+  await go('servis/yeni'); await page.fill('[name=customer]', 'Silinecek'); await page.click('#jf button[type=submit]');
+  await page.waitForURL(/servis\/\d+$/);
+  await page.click('#del'); await page.click('.modal [data-a="0"]');         // vazgeç
+  assert.match(page.url(), /servis\/\d+$/);
+  await page.click('#del'); await page.click('.modal [data-a="1"]');         // sil
+  await page.waitForURL(/#\/servis$/);
+  assert.ok(!(await page.textContent('#jl')).includes('Silinecek'));
+});
+
 await step('Ücretsiz 5 kayıt sınırı', async () => {
   for (let i = 0; i < 4; i++) {
     await go('servis/yeni'); await page.fill('[name=customer]', 'Müşteri ' + i); await page.click('#jf button[type=submit]');
@@ -157,6 +167,7 @@ await step('Ücretsiz 5 kayıt sınırı', async () => {
 await step('Pro satın alma (test modu) kilitleri açıyor', async () => {
   await go('pro');
   await page.click('[data-buy]');
+  await page.click('.modal [data-a="1"]');
   await page.waitForTimeout(100);
   await go('ariza/cihaz/ecu');
   assert.equal(await page.locator('.paywall').count(), 0);

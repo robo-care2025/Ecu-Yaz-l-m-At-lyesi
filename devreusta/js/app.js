@@ -53,6 +53,16 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
 }
+/** Uygulama içi onay penceresi (confirm yerine) */
+function ask(msg, ok = 'Evet', cancel = 'Vazgeç') {
+  return new Promise((resolve) => {
+    const d = document.createElement('div');
+    d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="modal-box"><p>${esc(msg)}</p><div class="row"><button class="btn" data-a="0">${esc(cancel)}</button><button class="btn primary" data-a="1">${esc(ok)}</button></div></div>`;
+    d.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a || e.target === d) { d.remove(); resolve(a?.dataset.a === '1'); } });
+    document.body.appendChild(d); d.querySelector('[data-a="1"]').focus();
+  });
+}
 const badge = (free) => free || isPro()
   ? ''
   : `<span class="badge pro">${icon('lock')} PRO</span>`;
@@ -80,9 +90,9 @@ function paywall(title = 'Profesyonel Arıza Teşhis Merkezi') {
 }
 
 function bindBuy() {
-  $$('[data-buy]').forEach((b) => b.addEventListener('click', () => {
+  $$('[data-buy]').forEach((b) => b.addEventListener('click', async () => {
     if (BILLING_DEMO) {
-      if (confirm('TEST MODU: Ödeme sistemi henüz bağlı değil. Pro özellikleri test için açılsın mı?')) {
+      if (await ask('TEST MODU: Ödeme sistemi henüz bağlı değil. Pro özellikleri test için açılsın mı?', 'Pro’yu aç')) {
         store.set('pro', true); toast('Pro etkin 🎉'); route();
       }
     }
@@ -488,19 +498,16 @@ function servisForm(noStr, params) {
       saveJobs(list); toast('Kaydedildi'); location.hash = '#/servis/' + rec.no;
     };
     const del = $('#del');
-    if (del) del.onclick = () => { if (confirm(`#${j.no} silinsin mi?`)) { saveJobs(jobs().filter((x) => x.no !== j.no)); toast('Silindi'); location.hash = '#/servis'; } };
+    if (del) del.onclick = async () => { if (await ask(`#${j.no} numaralı kayıt silinsin mi?`, 'Sil')) { saveJobs(jobs().filter((x) => x.no !== j.no)); toast('Silindi'); location.hash = '#/servis'; } };
     const wa = $('#wa');
-    if (wa) wa.onclick = () => {
-      if (!j.phone) { toast('Müşteri telefonu yok'); return; }
-      window.open(waLink(j.phone, readyMessage(j, shop())), '_blank');
-    };
+    if (wa) wa.onclick = (e) => { if (!j.phone) { e.preventDefault(); toast('Müşteri telefonu yok'); } };
     const pr = $('#print'); if (pr) pr.onclick = () => window.print();
   });
   const sh = shop();
   return `${!isNew ? `<div class="card print-only"><h3>${esc(sh.name || 'Servis Fişi')}</h3><p>${esc(sh.phone || '')} ${esc(sh.address || '')}</p>
       <div class="result"><div class="r"><span>Servis no</span><b>#${j.no}</b></div><div class="r"><span>Tarih</span><b>${esc(j.date)}</b></div>
       <div class="r"><span>Durum</span><b>${stLabel(j.status)}</b></div>${j.price !== '' && j.price !== undefined ? `<div class="r"><span>Ücret</span><b>${formatTL(j.price)}</b></div>` : ''}</div></div>
-    <div class="row no-print" style="margin-bottom:12px"><button class="btn" id="wa" style="color:#4ade80">${icon('wa')} Hazır mesajı</button><button class="btn" id="print">${icon('print')} Fiş yazdır</button></div>` : ''}
+    <div class="row no-print" style="margin-bottom:12px"><a class="btn" id="wa" style="color:#4ade80" target="_blank" rel="noopener" href="${esc(waLink(j.phone || '', readyMessage(j, sh)))}">${icon('wa')} Hazır mesajı</a><button class="btn" id="print">${icon('print')} Fiş yazdır</button></div>` : ''}
     <form id="jf" class="card no-print">
       <div class="row">${f('no', 'Servis no', 'number', 'readonly')}${f('date', 'Tarih', 'date')}</div>
       ${f('customer', 'Müşteri adı *', 'text', 'required')}${f('phone', 'Telefon', 'tel', 'placeholder="05xx xxx xx xx"')}
