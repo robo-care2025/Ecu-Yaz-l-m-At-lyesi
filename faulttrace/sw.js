@@ -1,8 +1,8 @@
 // FaultTrace service worker: önce önbellek, internetsiz çalışır
-const CACHE = 'faulttrace-v3';
+const CACHE = 'faulttrace-v4';
 const ASSETS = [
   './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js', 'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js', 'js/data/boards.js', 'js/data/codes.js',
+  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js', 'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js', 'js/data/boards.js', 'js/data/boards2.js', 'js/data/codes.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

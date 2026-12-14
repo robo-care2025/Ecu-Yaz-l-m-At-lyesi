@@ -11,11 +11,16 @@ Telefona kurulabilen (PWA), **internetsiz çalışan** elektronik kart arıza te
 | SMPS / Adaptör, LED TV | 8 | ✅ |
 | **E-Scooter / E-Bisiklet kontrol kartı** (BLDC) | 7 | Pro |
 | **Batarya BMS kartı** | 3 | Pro |
+| **Hoverboard ana kartı** | 4 | Pro |
+| **Drone / RC ESC** | 4 | Pro |
+| **İnverter kaynak makinesi (IGBT)** | 4 | Pro |
+| **Şarj cihazı** (telefon / laptop / e-bisiklet, USB-C PD) | 4 | Pro |
+| **Telefon anakartı** (açılış akımı analizi) | 5 | Pro |
 | Oto ECU, Kombi, Klima, Buzdolabı, Çamaşır/Bulaşık, Amfi, ATX | 18 | Pro |
 
-- 29 ölçüme dayalı karar ağacı (`js/data/trees.js`, `js/data/boards.js`), kalan belirtiler için kontrol listesi
+- 17 kart / cihaz, 61 belirti, 90 kritik test noktası, 50 ölçüme dayalı karar ağacı (`js/data/trees.js`, `boards.js`, `boards2.js`), kalan belirtiler için kontrol listesi
 - **Hata Kodu Çözücü:** Xiaomi / Segway-Ninebot ailesinde yaygın scooter kodları → ilgili tespit akışı (`js/data/codes.js`)
-- **Çin onarım ekolü yöntemleri:** 对地阻值法 (toprağa direnç), 跑电流法 (akım enjeksiyonu), 对比法, 替换法, 假负载法, 刷程序
+- **Çin onarım ekolü yöntemleri:** 对地阻值法 (toprağa direnç), 跑电流法 (akım enjeksiyonu), 对比法, 替换法, 假负载法, 刷程序, 开机电流 (telefon açılış akımı analizi)
 - 12 hesaplama, komponent test rehberi, ölçüm simülatörü (eğitim), sözlük, bilgi testi
 - Servis Defteri: müşteri kaydı, WhatsApp "cihazınız hazır", fiş yazdırma, Excel (CSV)
 

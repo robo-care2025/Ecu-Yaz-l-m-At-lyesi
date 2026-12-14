@@ -254,6 +254,60 @@ await step('Scooter: MOSFET yanığı akışı', async () => {
   assert.match(await page.textContent('.verdict'), /gate sürücü yanmış/);
 });
 
+await step('Yeni kartların tüm belirtileri hatasız açılıyor', async () => {
+  const counts = { hover: 4, esc: 4, kaynak: 4, sarj: 4, telefon: 5 };
+  for (const [dev, n] of Object.entries(counts)) {
+    await go('tespit/' + dev);
+    assert.equal(await page.locator('#view .list-item').count(), n, dev);
+    for (let i = 0; i < n; i++) {
+      await go(`tespit/${dev}/${i}`);
+      assert.ok(await page.locator('.mstep').count(), `${dev}:${i} ölçüm adımı yok`);
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
+await step('Hoverboard: bir teker dönmüyor → MOSFET (对比法)', async () => {
+  await go('tespit/hover/1');
+  await page.click('.ansb >> text=Normal');
+  await page.click('.ansb >> text=Hepsi değişiyor');
+  assert.match(await page.textContent('.mstep'), /对比法/);
+  await page.click('.ansb >> text=Arızalı tarafta');
+  assert.match(await page.textContent('.verdict'), /MOSFET köprüsü arızalı/);
+});
+
+await step('Drone ESC: bip yok → LDO arızası', async () => {
+  await go('tespit/esc/1');
+  await page.click('.ansb >> text=Bip yok');
+  await page.click('.ansb >> text=Yok');
+  assert.match(await page.textContent('.verdict'), /MCU beslemesi yok/);
+});
+
+await step('Kaynak makinesi: şalter atıyor → IGBT + gate devresi', async () => {
+  await go('tespit/kaynak/1');
+  await page.click('.ansb >> text=Normal');
+  await page.click('.ansb >> text=kısa');
+  await page.click('.ansb >> text=Gate devresi hasarlı');
+  assert.match(await page.textContent('.verdict'), /IGBT \+ gate devresi/);
+});
+
+await step('Şarj cihazı: hızlı şarj yok → protokol IC', async () => {
+  await go('tespit/sarj/1');
+  await page.click('.ansb >> text=Düzelmedi');
+  await page.click('.ansb >> text=Normal');
+  assert.match(await page.textContent('.verdict'), /protokol IC/);
+});
+
+await step('Telefon: açılış akımı analizi → NAND / yazılım', async () => {
+  await go('tespit/telefon/0');
+  assert.match(await page.textContent('.mstep'), /Ampermetre/);
+  await page.click('.ansb >> text=Normal');
+  assert.match(await page.textContent('.mstep'), /开机电流/);
+  await shot('10-telefon-akim');
+  await page.click('.ansb >> text=100–300');
+  assert.match(await page.textContent('.verdict'), /NAND/);
+});
+
 await step('Global aramada hata kodu', async () => {
   await go('ara'); await page.fill('#aq', 'hata 18');
   assert.match(await page.textContent('#ar'), /Hata 18/);

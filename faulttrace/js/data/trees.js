@@ -4,9 +4,11 @@
 // Sonuç: { r: arızalı parça/teşhis, fix: onarım, part: servis kaydına yazılacak parça }
 
 import { BOARD_TREES } from './boards.js';
+import { BOARD_TREES2 } from './boards2.js';
 
 export const TREES = {
   ...BOARD_TREES,
+  ...BOARD_TREES2,
   // ---------------- SMPS ----------------
   'smps:0': {
     start: 'mos',
