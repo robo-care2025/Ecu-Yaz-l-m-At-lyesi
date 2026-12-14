@@ -15,6 +15,19 @@ const BILLING_DEMO = true;
 // Test dönemi: her ekranda "Eksik bildir" butonu görünür. Mağaza sürümünde false yapılır.
 const TEST_MODE = true;
 const APP_VERSION = '1.2.0';
+// Paketli uygulama (APK / EXE) derleme numarası: derleme sırasında yazılır, web sürümünde 0
+const APP_BUILD = Number('__BUILD__') || 0;
+const RELEASES_API = 'https://api.github.com/repos/robo-care2025/Ecu-Yaz-l-m-At-lyesi/releases/latest';
+const IS_ANDROID_APP = !!window.Capacitor?.isNativePlatform?.();
+const IS_DESKTOP_APP = /\bElectron\//.test(navigator.userAgent);
+const IS_APP = IS_ANDROID_APP || IS_DESKTOP_APP;
+const nativeCall = (plugin, method, opts) => window.Capacitor.nativePromise(plugin, method, opts);
+async function nativeShare(title, { text, file, content } = {}) {
+  const o = { title, dialogTitle: title };
+  if (file) o.files = [(await nativeCall('Filesystem', 'writeFile', { path: file, data: content, directory: 'CACHE', encoding: 'utf8' })).uri];
+  if (text) o.text = text;
+  return nativeCall('Share', 'share', o);
+}
 
 // ---------- Kalıcı veri ----------
 const store = {
@@ -613,13 +626,13 @@ function servisForm(noStr, params) {
     if (del) del.onclick = async () => { if (await ask(`#${j.no} numaralı kayıt silinsin mi?`, 'Sil')) { saveJobs(jobs().filter((x) => x.no !== j.no)); toast('Silindi'); location.hash = '#/servis'; } };
     const wa = $('#wa');
     if (wa) wa.onclick = (e) => { if (!j.phone) { e.preventDefault(); toast('Müşteri telefonu yok'); } };
-    const pr = $('#print'); if (pr) pr.onclick = () => window.print();
+    const pr = $('#print'); if (pr) pr.onclick = () => (IS_ANDROID_APP ? nativeShare('Servis fişi', { text: receiptText(j, sh) }).catch(() => toast('Paylaşılamadı')) : window.print());
   });
   const sh = shop();
   return `${!isNew ? `<div class="card print-only"><h3>${esc(sh.name || 'Servis Fişi')}</h3><p>${esc(sh.phone || '')} ${esc(sh.address || '')}</p>
       <div class="result"><div class="r"><span>Servis no</span><b>#${j.no}</b></div><div class="r"><span>Tarih</span><b>${esc(j.date)}</b></div>
       <div class="r"><span>Durum</span><b>${stLabel(j.status)}</b></div>${j.price !== '' && j.price !== undefined ? `<div class="r"><span>Ücret</span><b>${formatTL(j.price)}</b></div>` : ''}</div></div>
-    <div class="row no-print" style="margin-bottom:12px"><a class="btn" id="wa" style="color:#4ade80" target="_blank" rel="noopener" href="${esc(waLink(j.phone || '', readyMessage(j, sh)))}">${icon('wa')} Hazır mesajı</a><button class="btn" id="print">${icon('print')} Fiş yazdır</button></div>` : ''}
+    <div class="row no-print" style="margin-bottom:12px"><a class="btn" id="wa" style="color:#4ade80" target="_blank" rel="noopener" href="${esc(waLink(j.phone || '', readyMessage(j, sh)))}">${icon('wa')} Hazır mesajı</a><button class="btn" id="print">${icon('print')} ${IS_ANDROID_APP ? 'Fişi paylaş' : 'Fiş yazdır'}</button></div>` : ''}
     <form id="jf" class="card no-print">
       <div class="row">${f('no', 'Servis no', 'number', 'readonly')}${f('date', 'Tarih', 'date')}</div>
       ${f('customer', 'Müşteri adı *', 'text', 'required')}${f('phone', 'Telefon', 'tel', 'placeholder="05xx xxx xx xx"')}
@@ -632,7 +645,16 @@ function servisForm(noStr, params) {
     </form>`;
 }
 
+function receiptText(j, sh) {
+  return [sh.name || 'Servis Fişi', [sh.phone, sh.address].filter(Boolean).join(' · '), '',
+    `Servis no: #${j.no}`, `Tarih: ${j.date || ''}`, `Müşteri: ${j.customer || ''}`, j.device ? `Cihaz: ${j.device}` : '',
+    j.complaint ? `Şikayet: ${j.complaint}` : '', j.diagnosis ? `Yapılan işlem: ${j.diagnosis}` : '',
+    `Durum: ${stLabel(j.status)}`, j.price !== '' && j.price !== undefined ? `Ücret: ${formatTL(j.price)}` : '',
+    j.warranty ? `Garanti: ${j.warranty} gün` : ''].filter((x, i) => x || i === 2).join('\n');
+}
+
 function download(name, content, type) {
+  if (IS_ANDROID_APP) { nativeShare(name, { file: name, content }).catch(() => toast('Dosya paylaşılamadı')); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -658,6 +680,7 @@ function ayarlar() {
     const ins = $('#install'); if (ins) ins.onclick = installApp;
     bindNotes();
     const upd = $('#upd'); if (upd) upd.onclick = async () => {
+      if (IS_APP) return checkAppUpdate(true);
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg) { await reg.update(); toast('Güncelleme denetlendi'); setTimeout(() => location.reload(), 800); } else location.reload();
     };
@@ -671,7 +694,7 @@ function ayarlar() {
       <label class="f">Adres<input name="address" value="${esc(sh.address || '')}"></label></form>
     <div class="card"><h3>Yedekleme</h3><p class="hint">Tüm veriler sadece bu cihazda saklanır. Telefon değiştirmeden önce yedek al.</p>
       <div class="row" style="margin-top:10px"><button class="btn" id="exp">Yedek al</button><label class="btn">Geri yükle<input id="imp" type="file" accept=".json" hidden></label></div></div>
-    <div class="card"><h3>Hakkında</h3><p>FaultTrace v${APP_VERSION} · İnternetsiz çalışır. <button class="btn small" id="upd" style="margin-top:8px">Güncellemeleri denetle</button><br> Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
+    <div class="card"><h3>Hakkında</h3><p>FaultTrace v${APP_VERSION}${APP_BUILD ? ` (derleme ${APP_BUILD})` : ''} · İnternetsiz çalışır. <button class="btn small" id="upd" style="margin-top:8px">Güncellemeleri denetle</button><br> Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
 }
 
 function proPage() { return isPro() ? '<div class="card"><h3>👑 Pro zaten etkin</h3><p>Teşekkürler!</p></div>' : paywall('FaultTrace Pro'); }
@@ -686,8 +709,20 @@ async function installApp() {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; route(); return; }
   toast(isIOS() ? 'Safari: Paylaş ⬆️ → Ana Ekrana Ekle' : 'Tarayıcı menüsü ⋮ → Uygulamayı yükle / Ana ekrana ekle');
 }
+async function checkAppUpdate(manual) {
+  try {
+    const r = await fetch(RELEASES_API, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const rel = await r.json();
+    const build = Number((rel.tag_name || '').split('-b')[1]) || 0;
+    if (build > APP_BUILD) {
+      if (await ask(`Yeni sürüm var (derleme ${build}). İndirme sayfası açılsın mı? Verilerin silinmez.`, 'İndir')) location.href = rel.html_url;
+    } else if (manual) toast('En güncel sürümü kullanıyorsun ✓');
+  } catch { if (manual) toast('İnternet yok, denetlenemedi'); }
+}
+
 function installCard() {
-  if (isStandalone()) return '';
+  if (IS_APP || isStandalone()) return '';
   const how = isIOS()
     ? '<b>iPhone / iPad:</b> Safari’de aç → alttaki <b>Paylaş ⬆️</b> → <b>Ana Ekrana Ekle</b>.'
     : '<b>Android:</b> Chrome menüsü <b>⋮</b> → <b>Uygulamayı yükle</b> (veya Ana ekrana ekle).<br><b>Bilgisayar:</b> Chrome / Edge adres çubuğundaki <b>yükle ⊕</b> simgesi.';
@@ -824,7 +859,16 @@ $('#searchBtn').onclick = () => { location.hash = '#/ara'; };
 window.addEventListener('hashchange', route);
 route();
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if (IS_ANDROID_APP) {
+  // Android uygulamasında yeni pencere açılmaz: dış bağlantıyı (WhatsApp vb.) sistem uygulamasına gönder
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[target="_blank"]');
+    if (a && !e.defaultPrevented && /^https?:/.test(a.href)) { e.preventDefault(); location.href = a.href; }
+  });
+}
+if (IS_APP) setTimeout(() => checkAppUpdate(false), 4000);
+
+if (!IS_APP && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('Yeni sürüm yüklendi ✓'); });

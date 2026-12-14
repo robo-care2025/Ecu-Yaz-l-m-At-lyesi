@@ -1,0 +1,43 @@
+{
+  "name": "faulttrace-app",
+  "productName": "FaultTrace",
+  "version": "1.2.0",
+  "description": "FaultTrace – PCB Arıza Tespit",
+  "author": "FaultTrace",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node prepare.mjs",
+    "start": "node prepare.mjs && electron .",
+    "dist:win": "node prepare.mjs && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.faulttrace.app",
+    "productName": "FaultTrace",
+    "files": ["main.js", "www/**/*"],
+    "directories": { "output": "dist" },
+    "win": { "target": "nsis", "icon": "www/icons/icon-512.png" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FaultTrace",
+      "artifactName": "FaultTrace-Kurulum.exe",
+      "installerLanguages": ["tr_TR"],
+      "language": "1055"
+    }
+  }
+}

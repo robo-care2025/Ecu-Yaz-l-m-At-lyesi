@@ -40,3 +40,15 @@ npm run e2e          # tarayıcıda uçtan uca test (Playwright)
 `js/app.js` içindeki `BILLING_DEMO = true` iken Pro test modunda açılır. Play Store için **Capacitor** veya **TWA** ile paketlenip Google Play Billing bağlanmalıdır.
 
 Hata kodları modele ve yazılım sürümüne göre değişebilir; üretici kılavuzuyla doğrulanmalıdır.
+
+## Android (APK) ve Windows (EXE)
+
+`native/` klasörü web uygulamasını paketler: Android için Capacitor, Windows için Electron.
+Bu dala yapılan her gönderimde GitHub Actions (`.github/workflows/build-apps.yml`) ikisini derleyip
+**Releases** sayfasına koyar. Her zaman en yeni dosyalar:
+
+- Android: https://github.com/robo-care2025/Ecu-Yaz-l-m-At-lyesi/releases/latest/download/FaultTrace.apk
+- Windows: https://github.com/robo-care2025/Ecu-Yaz-l-m-At-lyesi/releases/latest/download/FaultTrace-Kurulum.exe
+
+APK sabit bir **test** anahtarıyla imzalanır (`native/signing/`), böylece yeni sürüm eskisinin üzerine kurulur ve veriler kalır.
+Google Play için ayrı, gizli bir yükleme anahtarı kullanılacak.
