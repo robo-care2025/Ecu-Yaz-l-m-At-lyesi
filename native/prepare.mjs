@@ -13,5 +13,6 @@ cpSync(src, out, { recursive: true, filter: (p) => !skip.has(p.slice(src.length 
 
 const build = String(Number(process.env.BUILD_NUMBER) || 1);
 const app = join(out, 'js', 'app.js');
-writeFileSync(app, readFileSync(app, 'utf8').replace("'__BUILD__'", `'${build}'`));
-console.log(`www hazır (derleme ${build})`);
+const store = process.env.STORE === 'play' ? 'play' : 'direct';
+writeFileSync(app, readFileSync(app, 'utf8').replace("'__BUILD__'", `'${build}'`).replace("'__STORE__'", `'${store}'`));
+console.log(`www hazır (derleme ${build}, kanal ${store})`);

@@ -17,6 +17,8 @@ const TEST_MODE = true;
 const APP_VERSION = '1.2.0';
 // Paketli uygulama (APK / EXE) derleme numarası: derleme sırasında yazılır, web sürümünde 0
 const APP_BUILD = Number('__BUILD__') || 0;
+// Dağıtım kanalı: 'play' = Google Play sürümü (güncellemeler yalnızca Play'den gelir)
+const IS_PLAY = '__STORE__' === 'play';
 const RELEASES_API = 'https://api.github.com/repos/robo-care2025/Ecu-Yaz-l-m-At-lyesi/releases/latest';
 const IS_ANDROID_APP = !!window.Capacitor?.isNativePlatform?.();
 const IS_DESKTOP_APP = /\bElectron\//.test(navigator.userAgent);
@@ -680,6 +682,7 @@ function ayarlar() {
     const ins = $('#install'); if (ins) ins.onclick = installApp;
     bindNotes();
     const upd = $('#upd'); if (upd) upd.onclick = async () => {
+      if (IS_PLAY) return toast('Güncellemeler Google Play üzerinden gelir');
       if (IS_APP) return checkAppUpdate(true);
       const reg = await navigator.serviceWorker?.getRegistration();
       if (reg) { await reg.update(); toast('Güncelleme denetlendi'); setTimeout(() => location.reload(), 800); } else location.reload();
@@ -694,7 +697,7 @@ function ayarlar() {
       <label class="f">Adres<input name="address" value="${esc(sh.address || '')}"></label></form>
     <div class="card"><h3>Yedekleme</h3><p class="hint">Tüm veriler sadece bu cihazda saklanır. Telefon değiştirmeden önce yedek al.</p>
       <div class="row" style="margin-top:10px"><button class="btn" id="exp">Yedek al</button><label class="btn">Geri yükle<input id="imp" type="file" accept=".json" hidden></label></div></div>
-    <div class="card"><h3>Hakkında</h3><p>FaultTrace v${APP_VERSION}${APP_BUILD ? ` (derleme ${APP_BUILD})` : ''} · İnternetsiz çalışır. <button class="btn small" id="upd" style="margin-top:8px">Güncellemeleri denetle</button><br> Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
+    <div class="card"><h3>Hakkında</h3><p>FaultTrace v${APP_VERSION}${APP_BUILD ? ` (derleme ${APP_BUILD})` : ''} · İnternetsiz çalışır. <button class="btn small" id="upd" style="margin-top:8px">Güncellemeleri denetle</button><br> Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.<br><a href="https://robo-care2025.github.io/Ecu-Yaz-l-m-At-lyesi/faulttrace/gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></p></div>`;
 }
 
 function proPage() { return isPro() ? '<div class="card"><h3>👑 Pro zaten etkin</h3><p>Teşekkürler!</p></div>' : paywall('FaultTrace Pro'); }
@@ -866,7 +869,7 @@ if (IS_ANDROID_APP) {
     if (a && !e.defaultPrevented && /^https?:/.test(a.href)) { e.preventDefault(); location.href = a.href; }
   });
 }
-if (IS_APP) setTimeout(() => checkAppUpdate(false), 4000);
+if (IS_APP && !IS_PLAY) setTimeout(() => checkAppUpdate(false), 4000);
 
 if (!IS_APP && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadController = !!navigator.serviceWorker.controller;

@@ -20,6 +20,8 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
     defaults: { run: { working-directory: native } }
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +56,22 @@ jobs:
                   }
               }
           }
+
+          // Google Play yükleme imzası (yalnızca şifre tanımlıysa)
+          if (System.getenv('PLAY_KEYSTORE')) {
+              android {
+                  signingConfigs {
+                      upload {
+                          storeFile file(System.getenv('PLAY_KEYSTORE'))
+                          storeType 'pkcs12'
+                          storePassword System.getenv('PLAY_UPLOAD_PASSWORD')
+                          keyAlias 'upload'
+                          keyPassword System.getenv('PLAY_UPLOAD_PASSWORD')
+                      }
+                  }
+                  buildTypes { release { signingConfig signingConfigs.upload } }
+              }
+          }
           EOF
           grep -n "versionCode\|versionName" android/app/build.gradle
       - name: APK derle
@@ -62,6 +80,19 @@ jobs:
       - run: mkdir -p dist && cp android/app/build/outputs/apk/debug/app-debug.apk dist/FaultTrace.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: native/dist/FaultTrace.apk }
+      - name: Google Play paketi (AAB)
+        if: env.PLAY_UPLOAD_PASSWORD != ''
+        run: |
+          STORE=play node prepare.mjs
+          npx cap copy android
+          export PLAY_KEYSTORE="$RUNNER_TEMP/upload.p12"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/upload.p12.enc -out "$PLAY_KEYSTORE" -pass env:PLAY_UPLOAD_PASSWORD
+          (cd android && ./gradlew bundleRelease --no-daemon --stacktrace)
+          rm -f "$PLAY_KEYSTORE"
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/FaultTrace-Play.aab
+      - uses: actions/upload-artifact@v4
+        if: env.PLAY_UPLOAD_PASSWORD != ''
+        with: { name: aab, path: native/dist/FaultTrace-Play.aab }
 
   windows:
     runs-on: windows-latest
@@ -88,7 +119,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           ls -la out
-          gh release create "v1.2.0-b$BUILD_NUMBER" out/FaultTrace.apk out/FaultTrace-Kurulum.exe \
+          gh release create "v1.2.0-b$BUILD_NUMBER" out/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "FaultTrace 1.2.0 (derleme $BUILD_NUMBER)" \
             --notes "Test sürümü. Android: FaultTrace.apk · Windows: FaultTrace-Kurulum.exe. Yeni sürüm eskisinin üzerine kurulur, veriler korunur."
