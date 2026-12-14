@@ -12,6 +12,9 @@ const PRO_PRICE = '149 ₺';
 const FREE_JOB_LIMIT = 5;
 // Ödeme entegrasyonu (Google Play Billing) bağlanana kadar Pro test modunda açılır.
 const BILLING_DEMO = true;
+// Test dönemi: her ekranda "Eksik bildir" butonu görünür. Mağaza sürümünde false yapılır.
+const TEST_MODE = true;
+const APP_VERSION = '1.2.0';
 
 // ---------- Kalıcı veri ----------
 const store = {
@@ -136,6 +139,7 @@ function home() {
     <div class="grid">${tiles.map(([h, t, i, c, tag]) => `
       <a class="tile" href="${h}" style="--c:${c}">${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon(i)}</span>${t}</a>`).join('')}
     </div>
+    ${!isStandalone() && installEvt ? `<button class="list-item" id="homeInstall" style="border-color:var(--cyan)"><span class="emoji">📲</span><span class="body"><b>Uygulamayı yükle</b><small>Ana ekrandan aç, internetsiz kullan</small></span></button>` : ''}
     <div class="section-title">💡 Günün ipucu</div>
     <div class="card"><p style="color:var(--text)">${tip}</p></div>
     ${isPro() ? '' : `<a class="list-item" href="#/pro" style="border-color:var(--gold)"><span class="emoji" style="color:var(--gold)">${icon('crown')}</span>
@@ -651,9 +655,15 @@ function ayarlar() {
         toast('Yedek geri yüklendi'); route();
       } catch { toast('Geçersiz yedek dosyası'); }
     };
+    const ins = $('#install'); if (ins) ins.onclick = installApp;
+    bindNotes();
+    const upd = $('#upd'); if (upd) upd.onclick = async () => {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) { await reg.update(); toast('Güncelleme denetlendi'); setTimeout(() => location.reload(), 800); } else location.reload();
+    };
     const off = $('#prooff'); if (off) off.onclick = () => { store.set('pro', false); toast('Pro kapatıldı'); route(); };
   });
-  return `<div class="card"><div class="switch"><div><h3>${isPro() ? '👑 Pro etkin' : 'Ücretsiz sürüm'}</h3><p>${isPro() ? 'Tüm özellikler açık.' : 'Pro ile tüm cihazlar ve sınırsız servis defteri.'}</p></div>
+  return `${installCard()}${TEST_MODE ? notesCard() : ''}<div class="card"><div class="switch"><div><h3>${isPro() ? '👑 Pro etkin' : 'Ücretsiz sürüm'}</h3><p>${isPro() ? 'Tüm özellikler açık.' : 'Pro ile tüm cihazlar ve sınırsız servis defteri.'}</p></div>
       ${isPro() ? (BILLING_DEMO ? '<button class="btn small" id="prooff">Kapat (test)</button>' : '') : '<a class="btn gold small" href="#/pro">Pro</a>'}</div></div>
     <form id="shopf" class="card"><h3>Atölye bilgileri</h3><p class="hint">Servis fişinde ve WhatsApp mesajında kullanılır.</p>
       <label class="f">Atölye adı<input name="name" value="${esc(sh.name || '')}" placeholder="Örn. Usta Elektronik"></label>
@@ -661,10 +671,83 @@ function ayarlar() {
       <label class="f">Adres<input name="address" value="${esc(sh.address || '')}"></label></form>
     <div class="card"><h3>Yedekleme</h3><p class="hint">Tüm veriler sadece bu cihazda saklanır. Telefon değiştirmeden önce yedek al.</p>
       <div class="row" style="margin-top:10px"><button class="btn" id="exp">Yedek al</button><label class="btn">Geri yükle<input id="imp" type="file" accept=".json" hidden></label></div></div>
-    <div class="card"><h3>Hakkında</h3><p>FaultTrace v1.1 · İnternetsiz çalışır. Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
+    <div class="card"><h3>Hakkında</h3><p>FaultTrace v${APP_VERSION} · İnternetsiz çalışır. <button class="btn small" id="upd" style="margin-top:8px">Güncellemeleri denetle</button><br> Bilgiler eğitim amaçlıdır; şebeke gerilimiyle çalışırken tüm güvenlik önlemlerini al.</p></div>`;
 }
 
 function proPage() { return isPro() ? '<div class="card"><h3>👑 Pro zaten etkin</h3><p>Teşekkürler!</p></div>' : paywall('FaultTrace Pro'); }
+
+// ---- Kurulum (PWA) ----
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (location.hash.includes('ayarlar') || !location.hash || location.hash === '#/') route(); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('FaultTrace yüklendi ✓'); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+async function installApp() {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; route(); return; }
+  toast(isIOS() ? 'Safari: Paylaş ⬆️ → Ana Ekrana Ekle' : 'Tarayıcı menüsü ⋮ → Uygulamayı yükle / Ana ekrana ekle');
+}
+function installCard() {
+  if (isStandalone()) return '';
+  const how = isIOS()
+    ? '<b>iPhone / iPad:</b> Safari’de aç → alttaki <b>Paylaş ⬆️</b> → <b>Ana Ekrana Ekle</b>.'
+    : '<b>Android:</b> Chrome menüsü <b>⋮</b> → <b>Uygulamayı yükle</b> (veya Ana ekrana ekle).<br><b>Bilgisayar:</b> Chrome / Edge adres çubuğundaki <b>yükle ⊕</b> simgesi.';
+  return `<div class="card install"><h3>📲 Uygulamayı yükle</h3><p>Ana ekrandan açılır, internetsiz çalışır.</p><p class="hint" style="margin-top:8px">${how}</p>
+    ${installEvt ? '<button class="btn primary block" id="install" style="margin-top:10px">Şimdi yükle</button>' : ''}</div>`;
+}
+
+// ---- Test dönemi: eksik bildirimi ----
+const notes = () => store.get('notes', []);
+function addNote(text) {
+  const list = notes();
+  list.push({ at: new Date().toLocaleString('tr-TR'), screen: $('#title').textContent, path: location.hash || '#/', text: text.trim() });
+  store.set('notes', list);
+}
+function notesText() {
+  return `FaultTrace v${APP_VERSION} – eksik listesi (${notes().length})\n\n` + notes().map((x, i) => `${i + 1}. [${x.screen}] ${x.text}\n   (${x.path} · ${x.at})`).join('\n');
+}
+function notesCard() {
+  const list = notes();
+  return `<div class="card"><h3>📝 Eksik notlarım (${list.length})</h3>
+    <p class="hint">Her ekranda sağ alttaki ✎ butonuyla not al. Bitince “Tümünü kopyala” deyip sohbete yapıştır.</p>
+    ${list.length ? `<ol class="notes">${list.map((x, i) => `<li><b>${esc(x.screen)}</b> — ${esc(x.text)} <button class="linkbtn" data-del="${i}">sil</button></li>`).join('')}</ol>
+    <div class="row"><button class="btn primary" id="ncopy">Tümünü kopyala</button><a class="btn" id="nwa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(notesText())}">WhatsApp</a></div>
+    <button class="btn danger block" id="nclear" style="margin-top:10px">Notları temizle</button>` : '<p class="hint">Henüz not yok.</p>'}</div>`;
+}
+function bindNotes() {
+  $$('[data-del]').forEach((b) => b.onclick = () => { const l = notes(); l.splice(+b.dataset.del, 1); store.set('notes', l); route(); });
+  const c = $('#ncopy');
+  if (c) c.onclick = async () => {
+    try { await navigator.clipboard.writeText(notesText()); toast('Kopyalandı — sohbete yapıştır'); }
+    catch {
+      const t = document.createElement('textarea'); t.value = notesText(); document.body.appendChild(t); t.select();
+      document.execCommand('copy'); document.body.removeChild(t); toast('Kopyalandı');
+    }
+  };
+  const cl = $('#nclear'); if (cl) cl.onclick = async () => { if (await ask('Tüm notlar silinsin mi?', 'Sil')) { store.set('notes', []); route(); } };
+}
+function noteDialog() {
+  const d = document.createElement('div');
+  d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="modal-box"><p style="margin-bottom:6px">Eksik / hata bildir</p><small class="hint">Ekran: ${esc($('#title').textContent)}</small>
+    <textarea id="ntext" rows="4" placeholder="Ne eksik, ne yanlış, ne olmalı?"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" data-a="0">Vazgeç</button><button class="btn primary" data-a="1">Kaydet</button></div></div>`;
+  d.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]');
+    if (!a && e.target !== d) return;
+    if (a?.dataset.a === '1') {
+      const t = $('#ntext', d).value;
+      if (!t.trim()) { toast('Not boş'); return; }
+      addNote(t); toast(`Not kaydedildi (${notes().length})`);
+    }
+    document.body.removeChild(d);
+  });
+  document.body.appendChild(d); $('#ntext', d).focus();
+}
+if (TEST_MODE) {
+  const fb = document.createElement('button');
+  fb.id = 'fb'; fb.className = 'fab'; fb.setAttribute('aria-label', 'Eksik bildir'); fb.textContent = '✎';
+  fb.onclick = noteDialog; document.body.appendChild(fb);
+}
 
 // ---- Global arama ----
 function ara() {
@@ -733,6 +816,7 @@ function route() {
   back.onclick = () => { location.hash = '#/' + (parent || ''); };
   $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (tab || (path === '' ? 'home' : ''))));
   bindBuy();
+  const hi = $('#homeInstall'); if (hi) hi.onclick = installApp;
   window.scrollTo(0, 0);
 }
 
@@ -741,5 +825,7 @@ window.addEventListener('hashchange', route);
 route();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('Yeni sürüm yüklendi ✓'); });
 }

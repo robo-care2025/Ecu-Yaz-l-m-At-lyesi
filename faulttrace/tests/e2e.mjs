@@ -355,6 +355,34 @@ await step('Çevrimdışı (internetsiz) çalışma', async () => {
   await ctx.setOffline(false);
 });
 
+await step('Eksik bildir: not al, ayarlarda listele, kopyala, sil', async () => {
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await go('tespit/scooter/1');
+  await page.click('#fb');
+  await page.fill('#ntext', 'Hall adımına resim eklenmeli');
+  await page.click('.modal [data-a="1"]');
+  await go('hesap/ohm');
+  await page.click('#fb');
+  await page.fill('#ntext', '<b>kalın</b> XSS denemesi');
+  await page.click('.modal [data-a="1"]');
+  await go('ayarlar');
+  assert.match(await page.textContent('#view'), /Eksik notlarım \(2\)/);
+  assert.equal(await page.locator('ol.notes b:has-text("kalın")').count(), 0);   // HTML çalışmadı, metin olarak kaldı
+  await shot('11-eksik-notlari');
+  await page.click('#ncopy');
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(clip, /\[Arıza Tespit\] Hall adımına resim eklenmeli/);
+  assert.match(clip, /\[Ohm Kanunu\]/);
+  await page.click('[data-del="0"]');
+  assert.match(await page.textContent('#view'), /Eksik notlarım \(1\)/);
+});
+
+await step('Eksik bildir butonu alt menüyle çakışmıyor', async () => {
+  await go('');
+  const fb = await page.locator('#fb').boundingBox(), tab = await page.locator('#tabbar').boundingBox();
+  assert.ok(fb.y + fb.height <= tab.y, 'buton alt menünün üstünde olmalı');
+});
+
 await step('Konsol/sayfa hatası yok', async () => { assert.deepEqual(errors, []); });
 
 await browser.close(); server.close();
