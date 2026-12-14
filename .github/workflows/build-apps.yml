@@ -1,0 +1,125 @@
+# FaultTrace: Android APK + Windows kurulum (EXE) derler ve GitHub Releases'a koyar.
+name: Uygulamaları derle (APK + EXE)
+
+on:
+  push:
+    branches: [claude/vigilant-johnson-57xwjb]
+    paths: ['faulttrace/**', 'native/**', '.github/workflows/build-apps.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apps
+  cancel-in-progress: true
+
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+    defaults: { run: { working-directory: native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Android SDK platformu
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null || true
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: '1' }
+      - name: Web uygulamasını hazırla
+        run: node prepare.mjs
+      - name: Android projesini oluştur
+        run: npx cap add android
+      - name: Simge, sürüm ve imza ayarları
+        run: |
+          cp -r res/* android/app/src/main/res/
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A1020</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
+          sed -i "s/versionCode 1$/versionCode $BUILD_NUMBER/; s/versionName \"1.0\"/versionName \"1.2.0-b$BUILD_NUMBER\"/" android/app/build.gradle
+          cat >> android/app/build.gradle <<'EOF'
+
+          // Sabit test imzası: yeni APK eskisinin üzerine kurulur, veriler korunur
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('../../signing/faulttrace-test.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+
+          // Google Play yükleme imzası (yalnızca şifre tanımlıysa)
+          if (System.getenv('PLAY_KEYSTORE')) {
+              android {
+                  signingConfigs {
+                      upload {
+                          storeFile file(System.getenv('PLAY_KEYSTORE'))
+                          storeType 'pkcs12'
+                          storePassword System.getenv('PLAY_UPLOAD_PASSWORD')
+                          keyAlias 'upload'
+                          keyPassword System.getenv('PLAY_UPLOAD_PASSWORD')
+                      }
+                  }
+                  buildTypes { release { signingConfig signingConfigs.upload } }
+              }
+          }
+          EOF
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: APK derle
+        working-directory: native/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - run: mkdir -p dist && cp android/app/build/outputs/apk/debug/app-debug.apk dist/FaultTrace.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: native/dist/FaultTrace.apk }
+      - name: Google Play paketi (AAB)
+        if: env.PLAY_UPLOAD_PASSWORD != ''
+        run: |
+          STORE=play node prepare.mjs
+          npx cap copy android
+          export PLAY_KEYSTORE="$RUNNER_TEMP/upload.p12"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/upload.p12.enc -out "$PLAY_KEYSTORE" -pass env:PLAY_UPLOAD_PASSWORD
+          (cd android && ./gradlew bundleRelease --no-daemon --stacktrace)
+          rm -f "$PLAY_KEYSTORE"
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/FaultTrace-Play.aab
+      - uses: actions/upload-artifact@v4
+        if: env.PLAY_UPLOAD_PASSWORD != ''
+        with: { name: aab, path: native/dist/FaultTrace-Play.aab }
+
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: native, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Paketleri kur
+        run: npm install --no-audit --no-fund
+      - name: Windows kurulumunu derle
+        run: npm run dist:win
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: native/dist/FaultTrace-Kurulum.exe }
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true, path: out }
+      - name: GitHub Releases'a yükle
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          ls -la out
+          gh release create "v1.2.0-b$BUILD_NUMBER" out/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "FaultTrace 1.2.0 (derleme $BUILD_NUMBER)" \
+            --notes "Test sürümü. Android: FaultTrace.apk · Windows: FaultTrace-Kurulum.exe. Yeni sürüm eskisinin üzerine kurulur, veriler korunur."
