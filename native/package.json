@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.2"
@@ -25,9 +26,17 @@
   "build": {
     "appId": "com.faulttrace.app",
     "productName": "FaultTrace",
-    "files": ["main.js", "www/**/*"],
-    "directories": { "output": "dist" },
-    "win": { "target": "nsis", "icon": "www/icons/icon-512.png" },
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "www/icons/icon-512.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -36,7 +45,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "FaultTrace",
       "artifactName": "FaultTrace-Kurulum.exe",
-      "installerLanguages": ["tr_TR"],
+      "installerLanguages": [
+        "tr_TR"
+      ],
       "language": "1055"
     }
   }

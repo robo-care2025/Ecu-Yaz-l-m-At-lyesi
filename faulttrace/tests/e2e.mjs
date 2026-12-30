@@ -383,6 +383,22 @@ await step('Eksik bildir butonu alt menüyle çakışmıyor', async () => {
   assert.ok(fb.y + fb.height <= tab.y, 'buton alt menünün üstünde olmalı');
 });
 
+await step('Geri tuşu: pencere → üst sayfa → ana sayfa → çift basınca çıkış', async () => {
+  const back = () => page.evaluate(() => window.ftBack());
+  const hash = () => page.evaluate(() => location.hash);
+  await go('tespit/scooter/0');
+  await page.click('#fb'); await page.waitForSelector('.modal');
+  assert.equal(await back(), 'modal'); assert.equal(await page.$('.modal'), null);
+  assert.equal(await hash(), '#/tespit/scooter/0', 'pencere kapanınca sayfa değişmemeli');
+  assert.equal(await back(), 'parent'); await page.waitForTimeout(200);
+  assert.equal(await hash(), '#/tespit/scooter');
+  await go('servis'); assert.equal(await back(), 'home'); await page.waitForTimeout(200);
+  assert.ok(['', '#/'].includes(await hash()));
+  assert.equal(await back(), 'confirm'); assert.match(await page.textContent('#toast'), /tekrar geri/);
+  assert.equal(await back(), 'exit');
+  await page.waitForTimeout(2100); assert.equal(await back(), 'confirm', '2 sn sonra yeniden onay istemeli');
+});
+
 await step('Konsol/sayfa hatası yok', async () => { assert.deepEqual(errors, []); });
 
 await browser.close(); server.close();

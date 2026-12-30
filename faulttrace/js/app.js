@@ -858,6 +858,22 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+// ---- Telefonun geri tuşu ----
+// Sırası: açık pencereyi kapat → üstteki ← ile aynı yere git → ana sayfaya dön → ana sayfada iki kez basınca çık
+let lastBackAt = 0;
+function handleBack() {
+  const modal = document.querySelector('.modal');
+  if (modal) { modal.click(); return 'modal'; }
+  const back = $('#backBtn');
+  if (!back.hidden) { back.click(); return 'parent'; }
+  const h = location.hash.replace(/^#\/?/, '');
+  if (h) { location.hash = '#/'; return 'home'; }
+  if (Date.now() - lastBackAt < 2000) { if (IS_ANDROID_APP) nativeCall('App', 'exitApp', {}); return 'exit'; }
+  lastBackAt = Date.now(); toast('Çıkmak için tekrar geri basın'); return 'confirm';
+}
+window.ftBack = handleBack;
+if (IS_ANDROID_APP) window.Capacitor.addListener('App', 'backButton', handleBack);
+
 $('#searchBtn').onclick = () => { location.hash = '#/ara'; };
 window.addEventListener('hashchange', route);
 route();
