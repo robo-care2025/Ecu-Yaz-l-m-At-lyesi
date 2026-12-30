@@ -241,3 +241,51 @@ ol.notes li { margin: 6px 0; color: var(--text); }
 .linkbtn { background: none; border: 0; color: var(--red); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 .install { border-color: var(--cyan); }
 @media print { .fab { display: none !important; } }
+
+/* ---- Ölçüm yöntemi / onarım prosedürü kartları ---- */
+.mtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pwr { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; letter-spacing: .3px; white-space: nowrap; }
+.pwr-off { background: #22c55e22; color: #4ade80; border: 1px solid #22c55e66; }
+.pwr-on { background: #eab30822; color: #facc15; border: 1px solid #eab30866; }
+.pwr-hv { background: #ef444433; color: #fca5a5; border: 1px solid #ef4444; }
+.tip { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #60a5fa14; border-left: 3px solid var(--blue); color: var(--text); font-size: 14px; }
+details.how { margin-top: 12px; border: 1px solid var(--line, #22304a); border-radius: 14px; background: #0b1428; overflow: hidden; }
+details.how > summary { cursor: pointer; padding: 12px 14px; font-weight: 800; color: var(--cyan); list-style: none; display: flex; flex-direction: column; gap: 2px; }
+details.how > summary::-webkit-details-marker { display: none; }
+details.how > summary small { color: var(--muted); font-weight: 600; }
+details.how[open] > summary { border-bottom: 1px solid var(--line, #22304a); }
+details.proc-d > summary { color: var(--green); }
+.method { padding: 12px 14px; }
+.card > .method { padding: 0; }
+.method .mhead { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.method h4 { margin: 14px 0 6px; color: var(--cyan); font-size: 14px; }
+.proc h4 { color: var(--green); }
+.mrows { display: grid; gap: 6px; }
+.mrow2 { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: #ffffff08; }
+.mrow2 span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.mrow2 b { font-weight: 600; }
+.probe-r { border-left: 4px solid #ef4444; }
+.probe-b { border-left: 4px solid #94a3b8; }
+ol.steps, .method ul, .lesson ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.readtbl { display: grid; gap: 6px; }
+.readtbl > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #ffffff08; font-size: 14px; }
+.readtbl b { color: var(--text); }
+.readtbl span { color: var(--muted); }
+ul.errs li::marker { content: '✗ '; color: var(--red); }
+ul.verify li::marker { content: '✓ '; color: var(--green); }
+ul.why li::marker { content: '? '; color: var(--gold); }
+.danger-box { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #ef444422; border: 1px solid #ef4444; color: #fecaca; font-weight: 700; font-size: 14px; }
+.psteps .check { align-items: flex-start; }
+.waves { display: grid; gap: 10px; }
+figure.scope { margin: 8px 0; }
+figure.scope svg { stroke: none; width: 100% !important; height: auto !important; max-width: 420px; display: block; border-radius: 10px; }
+figure.scope .bg { fill: #020617; }
+figure.scope .grid line { stroke: #1e3a5f; stroke-width: .6; }
+figure.scope .grid line.ax { stroke: #2f5585; stroke-dasharray: 2 2; }
+figure.scope .tr path { fill: none; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 2px currentColor); }
+figure.scope .lbl { fill: #94a3b8; font: 600 10px system-ui, sans-serif; }
+figure.scope figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.lesson p, .lesson li { line-height: 1.55; }
+.lesson h4 { margin: 16px 0 6px; color: var(--cyan); }
+.school-entry { border-color: var(--violet) !important; margin-bottom: 14px; }
+@media print { details.how { display: none; } }

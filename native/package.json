@@ -1,7 +1,7 @@
 {
   "name": "faulttrace-app",
   "productName": "FaultTrace",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "FaultTrace – PCB Arıza Tespit",
   "author": "FaultTrace",
   "private": true,

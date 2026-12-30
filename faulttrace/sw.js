@@ -1,10 +1,10 @@
 // FaultTrace service worker
 // Strateji: önce ağ (her zaman son sürüm), ağ yoksa / yavaşsa önbellek (internetsiz çalışır)
-const CACHE = 'faulttrace-v5';
+const CACHE = 'faulttrace-v6';
 const ASSETS = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js',
-  'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js', 'js/data/boards.js', 'js/data/boards2.js', 'js/data/codes.js',
+  'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js', 'js/data/boards.js', 'js/data/boards2.js', 'js/data/codes.js', 'js/data/methods.js', 'js/data/procedures.js', 'js/data/school.js', 'js/data/waves.js', 'js/data/tips.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

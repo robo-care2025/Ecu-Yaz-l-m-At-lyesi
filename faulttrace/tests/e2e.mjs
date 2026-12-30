@@ -399,6 +399,56 @@ await step('Geri tuşu: pencere → üst sayfa → ana sayfa → çift basınca 
   await page.waitForTimeout(2100); assert.equal(await back(), 'confirm', '2 sn sonra yeniden onay istemeli');
 });
 
+await step('Tespit adımı: Nasıl ölçerim? (kademe, problar, enerji durumu)', async () => {
+  await page.evaluate(() => { localStorage.setItem('du.pro', 'true'); localStorage.removeItem('du.howOpen'); });
+  await go('tespit/scooter/0');
+  const how = page.locator('#how');
+  assert.equal(await how.getAttribute('open'), '', 'ilk açılışta açık olmalı');
+  const t = await how.textContent();
+  for (const w of ['Kademe / ayar', 'Kırmızı prob', 'Siyah prob', 'Adım adım', 'Okuduğun değer ne demek?']) assert.ok(t.includes(w), w);
+  assert.match(await page.textContent('.mstep .mtop'), /ENERJİ VERİLİ/);
+  assert.match(await page.textContent('.mstep'), /Usta notu/);
+  await page.click('#how > summary'); await page.waitForTimeout(100);
+  await go('tespit/scooter/0');
+  assert.equal(await page.locator('#how').getAttribute('open'), null, 'kapatma tercihi hatırlanmalı');
+  await page.evaluate(() => localStorage.removeItem('du.howOpen'));
+});
+
+await step('Enerjisiz adımda doğru uyarı, osiloskop adımında dalga çizimleri', async () => {
+  await go('tespit/scooter/0');
+  for (const i of [0, 1, 0]) { await page.click(`.ansb >> nth=${i}`); await page.waitForTimeout(80); }
+  assert.match(await page.textContent('.mstep .mtop'), /ENERJİSİZ/);
+  assert.match(await page.textContent('#how'), /MOSFET \/ IGBT köprüsünü faz faz/);
+  await go('tespit/scooter/2'); await page.click('.ansb >> nth=1'); await page.waitForTimeout(80); await page.click('.ansb >> nth=-1'); await page.waitForTimeout(80);
+  const n = await page.locator('#how figure.scope').count(); assert.ok(n >= 2, 'dalga sayısı ' + n);
+  const w = (await page.locator('#how figure.scope svg').first().boundingBox()).width; assert.ok(w > 250, 'dalga genişliği ' + w);
+});
+
+await step('Sonuç ekranı: adım adım onarım prosedürü ve onarım sonrası kontrol', async () => {
+  await go('tespit/scooter/0');
+  for (const i of [0, 1, 0, 0]) { await page.click(`.ansb >> nth=${i}`); await page.waitForTimeout(80); }
+  const pr = await page.textContent('.proc-d');
+  for (const w of ['Güç MOSFET', 'Gereken alet', 'Onarım adımları', 'Yedek parçayı doğru seç', 'Onarım sonrası kontrol', 'Kök neden']) assert.ok(pr.includes(w), w);
+  assert.ok(await page.locator('.proc-d .psteps input[type=checkbox]').count() >= 8);
+});
+
+await step('Ölçüm Okulu: ana sayfa girişi ve tüm dersler açılıyor', async () => {
+  await go('');
+  await page.click('.school-entry'); await page.waitForTimeout(100);
+  assert.equal(await page.textContent('#title'), 'Ölçüm Okulu');
+  const links = await page.$$eval('#view a.list-item', (as) => as.map((a) => a.getAttribute('href')));
+  assert.ok(links.length >= 8, 'ders sayısı ' + links.length);
+  for (const h of links) {
+    await go(h.replace('#/', ''));
+    assert.match(await page.textContent('.lesson h3'), /\S/);
+    assert.equal(await page.$('.card.lesson:empty'), null, h + ' boş kart');
+  }
+  await go('okul/dalga-atlasi');
+  assert.ok(await page.locator('figure.scope').count() >= 15);
+  await go('ara'); await page.fill('#aq', 'osiloskop'); await page.waitForTimeout(100);
+  assert.match(await page.textContent('#ar'), /Ölçüm Okulu/);
+});
+
 await step('Konsol/sayfa hatası yok', async () => { assert.deepEqual(errors, []); });
 
 await browser.close(); server.close();

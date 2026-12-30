@@ -4,6 +4,11 @@ import * as G from './game.js';
 import { DEVICES, DIAG_STEPS } from './data/devices.js';
 import { TREES } from './data/trees.js';
 import { SCOOTER_CODES } from './data/codes.js';
+import { METHODS, methodFor, HV_DEVICES } from './data/methods.js';
+import { PROCS, procFor } from './data/procedures.js';
+import { SCHOOL } from './data/school.js';
+import { waveSvg } from './data/waves.js';
+import { NODE_TIPS } from './data/tips.js';
 import { GLOSSARY, QUIZ, COMPONENT_TESTS, LESSONS } from './data/content.js';
 import { esc, norm, waLink, readyMessage, formatTL, toCSV, jobStats, STATUSES, highlight } from './util.js';
 
@@ -14,7 +19,7 @@ const FREE_JOB_LIMIT = 5;
 const BILLING_DEMO = true;
 // Test dönemi: her ekranda "Eksik bildir" butonu görünür. Mağaza sürümünde false yapılır.
 const TEST_MODE = true;
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 // Paketli uygulama (APK / EXE) derleme numarası: derleme sırasında yazılır, web sürümünde 0
 const APP_BUILD = Number('__BUILD__') || 0;
 // Dağıtım kanalı: 'play' = Google Play sürümü (güncellemeler yalnızca Play'den gelir)
@@ -151,6 +156,7 @@ function home() {
     <div class="hero">${LOGO}<h2>FAULTTRACE</h2><p>PCB Arıza Tespit Sistemi</p></div>
     <a class="start-card" href="#/tespit"><span class="ic">${icon('diag')}</span>
       <span><b>Arıza Tespit Başlat</b><small>Her tür elektronik kart: kartı ve belirtiyi seç, ölçerek arızalı parçayı bul</small></span>${icon('chev')}</a>
+    <a class="list-item school-entry" href="#/okul"><span class="emoji">🎓</span><span class="body"><b>Ölçüm Okulu</b><small>Yeni başlıyorsan önce burası: multimetre ve osiloskop sıfırdan</small></span><span class="chev">${icon('chev')}</span></a>
     <div class="grid">${tiles.map(([h, t, i, c, tag]) => `
       <a class="tile" href="${h}" style="--c:${c}">${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon(i)}</span>${t}</a>`).join('')}
     </div>
@@ -397,6 +403,41 @@ function cihaz(id) {
 // ---- Arıza tespit sihirbazı ----
 const deviceOpen = (d) => d.free || isPro();
 
+// ---- Ölçüm yöntemi ve onarım prosedürü kartları ----
+const PWR = {
+  off: ['pwr-off', '⏻ ENERJİSİZ ölç', 'Fişi / bataryayı çıkar, kondansatörleri boşalt'],
+  on: ['pwr-on', '⚡ ENERJİ VERİLİ ölç', 'Cihaz çalışırken ölçülür'],
+  hv: ['pwr-hv', '☠ ŞEBEKE GERİLİMİ', 'Ölümcül gerilim: izolasyon trafosu, tek el kuralı'],
+};
+const pwrBadge = (k) => (PWR[k] ? `<span class="pwr ${PWR[k][0]}" title="${PWR[k][2]}">${PWR[k][1]}</span>` : '');
+function methodCard(id) {
+  const m = METHODS[id];
+  if (!m) return '';
+  const row = (k, v, cls = '') => (v && v !== '—' ? `<div class="mrow2 ${cls}"><span>${k}</span><b>${esc(v)}</b></div>` : '');
+  return `<div class="method">
+    <div class="mhead"><b>${esc(m.t)}</b>${pwrBadge(m.pwr)}</div>
+    ${m.safe ? `<div class="danger-box">☠ ${esc(m.safe)}</div>` : ''}
+    <div class="mrows">${row('Alet', m.tool)}${row('Kademe / ayar', m.dial)}${row('Kırmızı prob', m.red, 'probe-r')}${row('Siyah prob', m.black, 'probe-b')}</div>
+    <h4>Adım adım</h4><ol class="steps">${m.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    ${m.waves ? `<h4>Ekranda göreceğin</h4><div class="waves">${m.waves.map(waveSvg).join('')}</div>` : ''}
+    <h4>Okuduğun değer ne demek?</h4><div class="readtbl">${m.read.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+    ${m.err?.length ? `<h4>Sık yapılan hatalar</h4><ul class="errs">${m.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+function procCard(id) {
+  const p = PROCS[id];
+  if (!p) return '';
+  const ul = (arr, cls = '') => `<ul class="${cls}">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<div class="method proc">
+    <div class="mhead"><b>${esc(p.t)}</b></div>
+    <h4>Gereken alet</h4>${ul(p.tools, 'tools')}
+    <h4>Onarım adımları</h4><div class="psteps">${p.steps.map((x, i) => `<label class="check"><input type="checkbox"> <span>${i + 1}. ${esc(x)}</span></label>`).join('')}</div>
+    ${p.choose.length ? `<h4>Yedek parçayı doğru seç</h4>${ul(p.choose)}` : ''}
+    <h4>Onarım sonrası kontrol</h4>${ul(p.verify, 'verify')}
+    ${p.why.length ? `<h4>Kök neden: neden bozuldu?</h4>${ul(p.why, 'why')}` : ''}
+  </div>`;
+}
+
 function tespitDevices() {
   return `<div class="card warn"><p>Şebeke gerilimiyle çalışırken izolasyon trafosu kullan. Enerjisiz ölçümlerden önce kondansatörleri deşarj et.</p></div>
     <div class="section-title" style="color:var(--cyan)">1 · Kartı / cihazı seç</div>
@@ -451,15 +492,23 @@ function tespit(id, fiStr) {
         const diag = `${cur.r}\n\nÖlçümler:\n${log}`;
         box.innerHTML = `<div class="card verdict"><small>TESPİT</small><h3>${esc(cur.r)}</h3>
             <h4>Onarım</h4><p>${esc(cur.fix)}</p>${cur.part && cur.part !== '—' ? `<h4>Değişecek parça</h4><p>${esc(cur.part)}</p>` : ''}</div>
+          ${procFor(cur) ? `<details class="how proc-d" open><summary>🛠 Onarım prosedürü <small>${esc(PROCS[procFor(cur)].t)}</small></summary>${procCard(procFor(cur))}</details>` : ''}
           <div class="row"><button class="btn" id="undo">← Son adımı geri al</button><a class="btn primary" id="tosrv" href="${servisLink(diag, cur.part === '—' ? '' : cur.part)}">${icon('plus')} Servis kaydı</a></div>
           ${logHtml}<button class="btn block" id="reset" style="margin-top:12px">Baştan başla</button>`;
       } else {
         const step = path.length + 1;
-        box.innerHTML = `<div class="card mstep"><small>ADIM ${step}</small><h3>${esc(cur.q)}</h3>
-            <div class="mgrid">${cur.where ? `<span>Nerede</span><b>${esc(cur.where)}</b>` : ''}${cur.mode ? `<span>Mod</span><b class="mode">${esc(cur.mode)}</b>` : ''}${cur.expect ? `<span>Beklenen</span><b>${esc(cur.expect)}</b>` : ''}</div></div>
+        const mid = methodFor(cur, d.id), meth = METHODS[mid];
+        const curId = path.length ? path[path.length - 1].next : tree.start;
+        const tip = cur.tip || NODE_TIPS[`${d.id}:${fiStr}/${curId}`];
+        const pk = meth ? (HV_DEVICES.has(d.id) && meth.pwr === 'on' && mid.startsWith('dcv') ? 'hv' : meth.pwr) : null;
+        box.innerHTML = `<div class="card mstep"><div class="mtop"><small>ADIM ${step}</small>${pwrBadge(pk)}</div><h3>${esc(cur.q)}</h3>
+            <div class="mgrid">${cur.where ? `<span>Nerede</span><b>${esc(cur.where)}</b>` : ''}${cur.mode ? `<span>Mod</span><b class="mode">${esc(cur.mode)}</b>` : ''}${cur.expect ? `<span>Beklenen</span><b>${esc(cur.expect)}</b>` : ''}</div>
+            ${tip ? `<p class="tip">👷 <b>Usta notu:</b> ${esc(tip)}</p>` : ''}
+            ${meth ? `<details class="how" id="how"${store.get('howOpen', true) ? ' open' : ''}><summary>🔧 Nasıl ölçerim? <small>${esc(meth.t)}</small></summary>${methodCard(mid)}</details>` : ''}</div>
           <p class="hint" style="margin:4px 0 8px">Ölçüm sonucun:</p>
           ${cur.a.map(([label], i) => `<button class="qopt ansb" data-i="${i}">${esc(label)}</button>`).join('')}
           ${path.length ? '<button class="btn small" id="undo" style="margin-top:6px">← Geri</button>' : ''}${logHtml}`;
+        const how = $('#how'); if (how) how.ontoggle = () => store.set('howOpen', how.open);
         $$('.ansb').forEach((b) => b.onclick = () => {
           const [label, next] = cur.a[+b.dataset.i];
           path.push({ id: path.length ? path[path.length - 1].next : tree.start, ans: label, next });
@@ -801,6 +850,7 @@ function ara() {
       }
       for (const x of SCOOTER_CODES) if (nq.includes(String(x.c)) || norm(x.t).includes(nq)) res.push([codeLink(x.go), `Hata ${x.c}: ${x.t}`, 'E-scooter hata kodu', '⚠️']);
       for (const c of CALCS) if (norm(c.t + ' ' + c.s).includes(nq)) res.push(['#/hesap/' + c.id, c.t, 'Hesaplama', '🧮']);
+      for (const l of SCHOOL) if (norm(l.t + ' ' + l.sub).includes(nq)) res.push(['#/okul/' + l.id, l.t, 'Ölçüm Okulu', l.icon]);
       for (const c of COMPONENT_TESTS) if (norm(c.name).includes(nq)) res.push(['#/komponent', c.name + ' nasıl ölçülür', 'Komponent testi', '🧪']);
       for (const [t, d] of GLOSSARY) if (norm(t).includes(nq)) res.push(['#/sozluk', t, d.slice(0, 60), '📖']);
       for (const j of jobs()) if (norm([j.customer, j.device, j.phone, '#' + j.no].join(' ')).includes(nq)) res.push(['#/servis/' + j.no, `#${j.no} ${j.customer}`, 'Servis kaydı', '🛠']);
@@ -809,6 +859,30 @@ function ara() {
     inp.oninput = draw; draw();
   });
   return `<div class="search">${icon('search')}<input id="aq" placeholder="Belirti, parça, terim, müşteri…" autocomplete="off"></div><div id="ar"></div>`;
+}
+
+// ---- Ölçüm Okulu ----
+function okulList() {
+  return `<div class="card"><h3>🎓 Ölçüm Okulu</h3><p>Hiç ölçü aleti kullanmadıysan buradan başla. Her ders, tespit adımlarında kullanacağın ölçümü sıfırdan anlatır.</p></div>
+    ${SCHOOL.map((l, i) => li('#/okul/' + l.id, `${i + 1}. ${esc(l.t)}`, esc(l.sub), l.icon)).join('')}`;
+}
+function okulDers(id) {
+  const i = SCHOOL.findIndex((x) => x.id === id), l = SCHOOL[i];
+  if (!l) return notFound();
+  const part = (b) => {
+    if (b.p) return `<p>${esc(b.p)}</p>`;
+    if (b.h) return `<h4>${esc(b.h)}</h4>`;
+    if (b.list) return `<ul>${b.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    if (b.table) return `<div class="readtbl">${b.table.map(([a, c]) => `<div><b>${esc(a)}</b><span>${esc(c)}</span></div>`).join('')}</div>`;
+    if (b.warn) return `<div class="danger-box">⚠️ ${esc(b.warn)}</div>`;
+    if (b.w) return waveSvg(b.w);
+    if (b.m) return `</div><div class="card">${methodCard(b.m)}</div><div class="card lesson">`;
+    return '';
+  };
+  const next = SCHOOL[i + 1];
+  const html = `<div class="card lesson"><small class="hint">Ders ${i + 1} / ${SCHOOL.length}</small><h3>${l.icon} ${esc(l.t)}</h3>${l.body.map(part).join('')}</div>`.replace(/<div class="card lesson"><\/div>/g, '');
+  return `${html}
+    ${next ? `<a class="btn primary block" href="#/okul/${next.id}">Sonraki ders: ${esc(next.t)} →</a>` : `<a class="btn primary block" href="#/tespit">Arıza tespitine başla →</a>`}`;
 }
 
 function notFound() { return '<div class="empty">Sayfa bulunamadı. <a href="#/">Ana sayfa</a></div>'; }
@@ -830,6 +904,8 @@ const ROUTES = [
   [/^tespit\/(\w+)$/, (m) => [DEVICES.find((d) => d.id === m[1])?.name ?? 'Arıza Tespit', tespitSymptoms(m[1]), 'tespit']],
   [/^tespit\/(\w+)\/(\d+)$/, (m) => ['Arıza Tespit', tespit(m[1], m[2]), 'tespit/' + m[1]]],
   [/^kod$/, () => ['Hata Kodu Çözücü', kod(), '']],
+  [/^okul$/, () => ['Ölçüm Okulu', okulList(), '']],
+  [/^okul\/([\w-]+)$/, (m) => ['Ölçüm Okulu', okulDers(m[1]), 'okul']],
   [/^sim$/, () => ['Ölçüm Simülatörü', oyunList(), '']],
   [/^sim\/(\d+)$/, (m) => ['Simülatör · Senaryo ' + m[1], oyun(m[1]), 'sim']],
   [/^servis$/, () => ['Servis Defteri', servis(), null, 'servis']],
