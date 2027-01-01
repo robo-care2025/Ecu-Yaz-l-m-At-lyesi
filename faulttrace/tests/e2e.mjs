@@ -408,6 +408,10 @@ await step('Tespit adımı: Nasıl ölçerim? (kademe, problar, enerji durumu)',
   for (const w of ['Kademe / ayar', 'Kırmızı prob', 'Siyah prob', 'Adım adım', 'Okuduğun değer ne demek?']) assert.ok(t.includes(w), w);
   assert.match(await page.textContent('.mstep .mtop'), /ENERJİ VERİLİ/);
   assert.match(await page.textContent('.mstep'), /Usta notu/);
+  const viz = page.locator('#how figure.probeviz svg');
+  assert.equal(await viz.count(), 1, 'prob yerleşim görseli olmalı');
+  assert.ok((await viz.boundingBox()).width > 250, 'görsel telefon genişliğinde okunur olmalı');
+  assert.equal(await page.locator('.mstep').evaluate((e) => /[\u{1F300}-\u{1FAFF}]/u.test(e.textContent)), false, 'renkli emoji kalmamalı');
   await page.click('#how > summary'); await page.waitForTimeout(100);
   await go('tespit/scooter/0');
   assert.equal(await page.locator('#how').getAttribute('open'), null, 'kapatma tercihi hatırlanmalı');

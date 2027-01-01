@@ -8,6 +8,7 @@ import { METHODS, methodFor, HV_DEVICES } from './data/methods.js';
 import { PROCS, procFor } from './data/procedures.js';
 import { SCHOOL } from './data/school.js';
 import { waveSvg } from './data/waves.js';
+import { sceneSvg } from './visual.js';
 import { NODE_TIPS } from './data/tips.js';
 import { GLOSSARY, QUIZ, COMPONENT_TESTS, LESSONS } from './data/content.js';
 import { esc, norm, waLink, readyMessage, formatTL, toCSV, jobStats, STATUSES, highlight } from './util.js';
@@ -19,7 +20,7 @@ const FREE_JOB_LIMIT = 5;
 const BILLING_DEMO = true;
 // Test dönemi: her ekranda "Eksik bildir" butonu görünür. Mağaza sürümünde false yapılır.
 const TEST_MODE = true;
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 // Paketli uygulama (APK / EXE) derleme numarası: derleme sırasında yazılır, web sürümünde 0
 const APP_BUILD = Number('__BUILD__') || 0;
 // Dağıtım kanalı: 'play' = Google Play sürümü (güncellemeler yalnızca Play'den gelir)
@@ -65,11 +66,6 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
-const LOGO = `<svg class="logo" viewBox="0 0 96 96" aria-hidden="true" style="stroke-width:3">
-  <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
-  <rect x="18" y="18" width="60" height="60" rx="14" stroke="url(#lg)" fill="#0f172a"/>
-  <path d="M30 4v14M48 4v14M66 4v14M30 78v14M48 78v14M66 78v14M4 30h14M4 48h14M4 66h14M78 30h14M78 48h14M78 66h14" stroke="#22d3ee"/>
-  <path d="M52 28L38 50h12l-6 18 16-24H48z" fill="#22d3ee" stroke="none"/></svg>`;
 
 // ---------- Yardımcılar ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -93,8 +89,24 @@ function ask(msg, ok = 'Evet', cancel = 'Vazgeç') {
 const badge = (free) => free || isPro()
   ? ''
   : `<span class="badge pro">${icon('lock')} PRO</span>`;
+// Emoji yerine kart üzerindeki parça etiketi (U1, Q2 gibi) görünümü
+const EMOJI = /\p{Extended_Pictographic}/u;
+// Renkli emoji yok: sade atölye görünümü (⚠ ☠ ⚡ ✓ gibi yazı sembolleri kalır)
+const clean = (h) => h.replace(/[\u{1F000}-\u{1FAFF}]\uFE0F?\s?/gu, '');
+function refMark(left) {
+  if (EMOJI.test(left)) return '';
+  if (/^[\p{L}\p{N}]{1,3}$/u.test(left)) return `<span class="ref">${esc(left)}</span>`;
+  return `<span class="emoji">${left}</span>`;
+}
+// Kart için serigrafi etiketi: "E-Scooter / E-Bisiklet…" → "ES"
+const REFS = { genel: 'PCB', bms: 'BMS', esc: 'ESC', smps: 'PSU', tv: 'TV', atx: 'ATX', ecu: 'ECU', kaynak: 'IGB', sarj: 'CHG', klima: 'AC', amfi: 'AMP', telefon: 'PH', hover: 'HB', scooter: 'ES' };
+const devRef = (d) => {
+  if (REFS[d.id]) return REFS[d.id];
+  const w = d.name.replace(/\(.*?\)/g, '').split(/[\s/–-]+/).filter((x) => /^\p{L}/u.test(x));
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toLocaleUpperCase('tr');
+};
 const li = (href, title, sub = '', left = '', right = '') => `
-  <a class="list-item" href="${href}">${left ? `<span class="emoji">${left}</span>` : ''}
+  <a class="list-item" href="${href}">${left ? refMark(left) : ''}
     <span class="body"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}<span class="chev">${icon('chev')}</span></a>`;
 
 function paywall(title = 'Profesyonel Arıza Teşhis Merkezi') {
@@ -153,15 +165,17 @@ function home() {
     ['#/temel', 'Temel Elektronik', 'chip', 'var(--cyan)'],
   ];
   return `
-    <div class="hero">${LOGO}<h2>FAULTTRACE</h2><p>PCB Arıza Tespit Sistemi</p></div>
-    <a class="start-card" href="#/tespit"><span class="ic">${icon('diag')}</span>
-      <span><b>Arıza Tespit Başlat</b><small>Her tür elektronik kart: kartı ve belirtiyi seç, ölçerek arızalı parçayı bul</small></span>${icon('chev')}</a>
-    <a class="list-item school-entry" href="#/okul"><span class="emoji">🎓</span><span class="body"><b>Ölçüm Okulu</b><small>Yeni başlıyorsan önce burası: multimetre ve osiloskop sıfırdan</small></span><span class="chev">${icon('chev')}</span></a>
+    <section class="bench">
+      <div class="bench-t"><h2>FaultTrace</h2><p>Ölçerek arıza bul. Her adımda probun nereye değeceği, ne okuman gerektiği ve nasıl onaracağın.</p></div>
+      ${sceneSvg('diode-bridge')}
+      <a class="start-card" href="#/tespit"><span><b>Arıza tespitine başla</b><small>Kartı ve belirtiyi seç, adım adım ölç</small></span>${icon('chev')}</a>
+    </section>
+    <a class="list-item school-entry" href="#/okul"><span class="ref">${icon('chip')}</span><span class="body"><b>Ölçüm Okulu</b><small>Yeni başlıyorsan önce burası: multimetre ve osiloskop sıfırdan</small></span><span class="chev">${icon('chev')}</span></a>
     <div class="grid">${tiles.map(([h, t, i, c, tag]) => `
-      <a class="tile" href="${h}" style="--c:${c}">${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon(i)}</span>${t}</a>`).join('')}
+      <a class="tile" href="${h}"><span class="ic">${icon(i)}</span><span class="tt">${t}${tag ? `<small>${tag.toLocaleLowerCase('tr')}</small>` : ''}</span></a>`).join('')}
     </div>
     ${!isStandalone() && installEvt ? `<button class="list-item" id="homeInstall" style="border-color:var(--cyan)"><span class="emoji">📲</span><span class="body"><b>Uygulamayı yükle</b><small>Ana ekrandan aç, internetsiz kullan</small></span></button>` : ''}
-    <div class="section-title">💡 Günün ipucu</div>
+    <div class="section-title">Günün ipucu</div>
     <div class="card"><p style="color:var(--text)">${tip}</p></div>
     ${isPro() ? '' : `<a class="list-item" href="#/pro" style="border-color:var(--gold)"><span class="emoji" style="color:var(--gold)">${icon('crown')}</span>
       <span class="body"><b style="color:var(--gold)">FaultTrace Pro</b><small>E-scooter, BMS, Oto ECU ve tüm kartlar · sınırsız servis defteri · ${PRO_PRICE}</small></span><span class="chev">${icon('chev')}</span></a>`}`;
@@ -375,7 +389,7 @@ function rehber() {
 }
 
 function cihazList() {
-  return DEVICES.map((d) => li('#/ariza/cihaz/' + d.id, d.name, `${d.faults.length} arıza · ${d.testPoints.length} test noktası`, d.icon,
+  return DEVICES.map((d) => li('#/ariza/cihaz/' + d.id, d.name, `${d.faults.length} arıza · ${d.testPoints.length} test noktası`, devRef(d),
     (d.badge ? `<span class="badge rare">${d.badge}</span>` : '') + (d.free ? '<span class="badge free">ÜCRETSİZ</span>' : badge(false)))).join('');
 }
 
@@ -417,6 +431,7 @@ function methodCard(id) {
   return `<div class="method">
     <div class="mhead"><b>${esc(m.t)}</b>${pwrBadge(m.pwr)}</div>
     ${m.safe ? `<div class="danger-box">☠ ${esc(m.safe)}</div>` : ''}
+    ${sceneSvg(id)}
     <div class="mrows">${row('Alet', m.tool)}${row('Kademe / ayar', m.dial)}${row('Kırmızı prob', m.red, 'probe-r')}${row('Siyah prob', m.black, 'probe-b')}</div>
     <h4>Adım adım</h4><ol class="steps">${m.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     ${m.waves ? `<h4>Ekranda göreceğin</h4><div class="waves">${m.waves.map(waveSvg).join('')}</div>` : ''}
@@ -442,7 +457,7 @@ function tespitDevices() {
   return `<div class="card warn"><p>Şebeke gerilimiyle çalışırken izolasyon trafosu kullan. Enerjisiz ölçümlerden önce kondansatörleri deşarj et.</p></div>
     <div class="section-title" style="color:var(--cyan)">1 · Kartı / cihazı seç</div>
     <p class="hint" style="margin-top:-4px">Kartınız listede yoksa <b>Genel Elektronik Kart</b>’ı seçin: her tür kartta çalışan evrensel yöntem.</p>
-    ${DEVICES.map((d) => li('#/tespit/' + d.id, d.name, `${d.faults.length} belirti`, d.icon,
+    ${DEVICES.map((d) => li('#/tespit/' + d.id, d.name, `${d.faults.length} belirti`, devRef(d),
       (d.badge ? `<span class="badge rare">${d.badge}</span>` : '') + (deviceOpen(d) ? '' : badge(false)))).join('')}`;
 }
 
@@ -451,7 +466,7 @@ function tespitSymptoms(id) {
   if (!d) return notFound();
   if (!deviceOpen(d)) return paywall(d.name + ' Arıza Tespiti');
   return `<div class="section-title" style="color:var(--cyan)">2 · Belirtiyi seç</div>
-    ${d.faults.map((f, i) => li(`#/tespit/${d.id}/${i}`, esc(f.symptom), TREES[d.id + ':' + i] ? 'Ölçüme dayalı tespit' : 'Kontrol listesi', d.icon)).join('')}`;
+    ${d.faults.map((f, i) => li(`#/tespit/${d.id}/${i}`, esc(f.symptom), TREES[d.id + ':' + i] ? 'Ölçüme dayalı tespit' : 'Kontrol listesi', 'B' + (i + 1))).join('')}`;
 }
 
 function tespit(id, fiStr) {
@@ -490,24 +505,24 @@ function tespit(id, fiStr) {
       if (cur.r) {
         const log = path.map((p) => `${tree[p.id].q}: ${p.ans}`).join('\n');
         const diag = `${cur.r}\n\nÖlçümler:\n${log}`;
-        box.innerHTML = `<div class="card verdict"><small>TESPİT</small><h3>${esc(cur.r)}</h3>
+        box.innerHTML = clean(`<div class="card verdict"><small>TESPİT</small><h3>${esc(cur.r)}</h3>
             <h4>Onarım</h4><p>${esc(cur.fix)}</p>${cur.part && cur.part !== '—' ? `<h4>Değişecek parça</h4><p>${esc(cur.part)}</p>` : ''}</div>
           ${procFor(cur) ? `<details class="how proc-d" open><summary>🛠 Onarım prosedürü <small>${esc(PROCS[procFor(cur)].t)}</small></summary>${procCard(procFor(cur))}</details>` : ''}
           <div class="row"><button class="btn" id="undo">← Son adımı geri al</button><a class="btn primary" id="tosrv" href="${servisLink(diag, cur.part === '—' ? '' : cur.part)}">${icon('plus')} Servis kaydı</a></div>
-          ${logHtml}<button class="btn block" id="reset" style="margin-top:12px">Baştan başla</button>`;
+          ${logHtml}<button class="btn block" id="reset" style="margin-top:12px">Baştan başla</button>`);
       } else {
         const step = path.length + 1;
         const mid = methodFor(cur, d.id), meth = METHODS[mid];
         const curId = path.length ? path[path.length - 1].next : tree.start;
         const tip = cur.tip || NODE_TIPS[`${d.id}:${fiStr}/${curId}`];
         const pk = meth ? (HV_DEVICES.has(d.id) && meth.pwr === 'on' && mid.startsWith('dcv') ? 'hv' : meth.pwr) : null;
-        box.innerHTML = `<div class="card mstep"><div class="mtop"><small>ADIM ${step}</small>${pwrBadge(pk)}</div><h3>${esc(cur.q)}</h3>
+        box.innerHTML = clean(`<div class="card mstep"><div class="mtop"><small>ADIM ${step}</small>${pwrBadge(pk)}</div><h3>${esc(cur.q)}</h3>
             <div class="mgrid">${cur.where ? `<span>Nerede</span><b>${esc(cur.where)}</b>` : ''}${cur.mode ? `<span>Mod</span><b class="mode">${esc(cur.mode)}</b>` : ''}${cur.expect ? `<span>Beklenen</span><b>${esc(cur.expect)}</b>` : ''}</div>
             ${tip ? `<p class="tip">👷 <b>Usta notu:</b> ${esc(tip)}</p>` : ''}
             ${meth ? `<details class="how" id="how"${store.get('howOpen', true) ? ' open' : ''}><summary>🔧 Nasıl ölçerim? <small>${esc(meth.t)}</small></summary>${methodCard(mid)}</details>` : ''}</div>
           <p class="hint" style="margin:4px 0 8px">Ölçüm sonucun:</p>
           ${cur.a.map(([label], i) => `<button class="qopt ansb" data-i="${i}">${esc(label)}</button>`).join('')}
-          ${path.length ? '<button class="btn small" id="undo" style="margin-top:6px">← Geri</button>' : ''}${logHtml}`;
+          ${path.length ? '<button class="btn small" id="undo" style="margin-top:6px">← Geri</button>' : ''}${logHtml}`);
         const how = $('#how'); if (how) how.ontoggle = () => store.set('howOpen', how.open);
         $$('.ansb').forEach((b) => b.onclick = () => {
           const [label, next] = cur.a[+b.dataset.i];
@@ -864,7 +879,7 @@ function ara() {
 // ---- Ölçüm Okulu ----
 function okulList() {
   return `<div class="card"><h3>🎓 Ölçüm Okulu</h3><p>Hiç ölçü aleti kullanmadıysan buradan başla. Her ders, tespit adımlarında kullanacağın ölçümü sıfırdan anlatır.</p></div>
-    ${SCHOOL.map((l, i) => li('#/okul/' + l.id, `${i + 1}. ${esc(l.t)}`, esc(l.sub), l.icon)).join('')}`;
+    ${SCHOOL.map((l, i) => li('#/okul/' + l.id, esc(l.t), esc(l.sub), String(i + 1))).join('')}`;
 }
 function okulDers(id) {
   const i = SCHOOL.findIndex((x) => x.id === id), l = SCHOOL[i];
@@ -924,7 +939,7 @@ function route() {
   const [title, html, parent, tab] = out;
   $('#title').textContent = title;
   document.title = title === 'FaultTrace' ? 'FaultTrace – PCB Arıza Tespit' : `${title} · FaultTrace`;
-  view.innerHTML = html;
+  view.innerHTML = clean(html);
   const back = $('#backBtn');
   back.hidden = parent === null || parent === undefined;
   back.onclick = () => { location.hash = '#/' + (parent || ''); };

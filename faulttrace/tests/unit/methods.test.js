@@ -84,3 +84,15 @@ test('Ölçüm Okulu dersleri geçerli yöntem ve dalgalara bağlı', () => {
 test('usta notları var olan adımlara bağlı', () => {
   for (const k of Object.keys(NODE_TIPS)) { const [t, n] = k.split('/'); assert.ok(TREES[t]?.[n]?.q, k); }
 });
+
+test('her ölçüm yönteminin prob yerleşim görseli var ve geçerli', async () => {
+  const { sceneSvg } = await import('../../js/visual.js');
+  const { METHODS } = await import('../../js/data/methods.js');
+  for (const id of Object.keys(METHODS)) {
+    if (id === 'swap') continue; // parça değiştirme denemesi: ölçüm yok
+    const h = sceneSvg(id);
+    assert.ok(h.includes('<svg'), id + ' görseli yok');
+    assert.ok(!/NaN|undefined/.test(h), id + ' bozuk koordinat');
+    assert.equal((h.match(/<g\b/g) || []).length, (h.match(/<\/g>/g) || []).length, id + ' kapanmamış grup');
+  }
+});

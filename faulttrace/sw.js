@@ -1,9 +1,9 @@
 // FaultTrace service worker
 // Strateji: önce ağ (her zaman son sürüm), ağ yoksa / yavaşsa önbellek (internetsiz çalışır)
-const CACHE = 'faulttrace-v6';
+const CACHE = 'faulttrace-v7';
 const ASSETS = [
-  './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js',
+  './', 'index.html', 'manifest.json', 'css/app.css', 'css/fonts.css', 'fonts/barlow-400-latin-ext.woff2','fonts/barlow-400-latin.woff2','fonts/barlow-500-latin-ext.woff2','fonts/barlow-500-latin.woff2','fonts/barlow-600-latin-ext.woff2','fonts/barlow-600-latin.woff2','fonts/barlow-700-latin-ext.woff2','fonts/barlow-700-latin.woff2','fonts/barlow-semi-condensed-600-latin-ext.woff2','fonts/barlow-semi-condensed-600-latin.woff2','fonts/barlow-semi-condensed-700-latin-ext.woff2','fonts/barlow-semi-condensed-700-latin.woff2',
+  'js/app.js', 'js/calc.js', 'js/game.js', 'js/util.js', 'js/visual.js',
   'js/data/devices.js', 'js/data/content.js', 'js/data/trees.js', 'js/data/boards.js', 'js/data/boards2.js', 'js/data/codes.js', 'js/data/methods.js', 'js/data/procedures.js', 'js/data/school.js', 'js/data/waves.js', 'js/data/tips.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
