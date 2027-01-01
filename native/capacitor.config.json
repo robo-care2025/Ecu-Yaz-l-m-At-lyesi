@@ -1,0 +1,7 @@
+{
+  "appId": "com.faulttrace.app",
+  "appName": "FaultTrace",
+  "webDir": "www",
+  "backgroundColor": "#0c1511",
+  "android": { "allowMixedContent": false }
+}
