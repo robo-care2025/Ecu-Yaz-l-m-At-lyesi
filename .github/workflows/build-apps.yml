@@ -41,7 +41,7 @@ jobs:
       - name: Simge, sürüm ve imza ayarları
         run: |
           cp -r res/* android/app/src/main/res/
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A1020</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0C1511</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
           sed -i "s/versionCode 1$/versionCode $BUILD_NUMBER/; s/versionName \"1.0\"/versionName \"1.4.0-b$BUILD_NUMBER\"/" android/app/build.gradle
           cat >> android/app/build.gradle <<'EOF'
 

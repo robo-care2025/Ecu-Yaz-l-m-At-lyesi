@@ -16,7 +16,7 @@ let win;
 function createWindow() {
   win = new BrowserWindow({
     width: 520, height: 900, minWidth: 360, minHeight: 560,
-    backgroundColor: '#0a1020', title: 'FaultTrace', autoHideMenuBar: true,
+    backgroundColor: '#0c1511', title: 'FaultTrace', autoHideMenuBar: true,
     icon: path.join(ROOT, 'icons', 'icon-512.png'),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
